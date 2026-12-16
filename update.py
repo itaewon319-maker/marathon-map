@@ -108,6 +108,7 @@ def to_event(no, f):
     date = f"{m[1]}-{int(m[2]):02d}-{int(m[3]):02d}" if m else ""
     m = re.search(r"출발시간\s*:?\s*([\d:]+)", when)
     hp = one("홈페이지").replace(" ", "")
+    hp = re.sub(r"^https?://(?=https?://)", "", hp)  # 원본의 "http://https://..." 같은 중복 접두어 정리
     intro = f.get("기타소개", "").strip()
     return {
         "id": no, "name": one("대회명"), "date": date, "start": m[1] if m else "",
