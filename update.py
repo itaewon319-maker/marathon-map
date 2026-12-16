@@ -215,6 +215,10 @@ def main():
             print(f"  상세 {i}/{len(ids)}")
     geo.save()
 
+    if not events:
+        # 차단·사이트 장애로 아무것도 못 받았을 때 기존 지도를 빈 데이터로 덮어쓰지 않도록 중단
+        sys.exit("대회를 하나도 받지 못했습니다. events.json 을 바꾸지 않고 종료합니다.")
+
     events.sort(key=lambda e: (e["date"], e["name"]))
     out = Path(a.out)
     out.write_text("[\n" + ",\n".join(json.dumps(e, ensure_ascii=False) for e in events) + "\n]\n", encoding="utf-8")
