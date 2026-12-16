@@ -149,12 +149,22 @@ class Geocoder:
         if ck not in self.cache:
             docs = []
             for query in ([q] if q.startswith(region) else [f"{region} {q}", q]):
-                r = session.get("https://dapi.kakao.com/v2/local/search/keyword.json",
-                                params={"query": query, "size": 5},
-                                headers={"Authorization": f"KakaoAK {self.key}"}, timeout=10)
-                if r.status_code == 401:
-                    sys.exit("KAKAO_REST_KEY 가 올바르지 않습니다 (401).")
-                r.raise_for_status()
+                try:
+                    r = session.get("https://dapi.kakao.com/v2/local/search/keyword.json",
+                                    params={"query": query, "size": 5},
+                                    headers={"Authorization": f"KakaoAK {self.key}"}, timeout=10)
+                except requests.RequestException as ex:
+                    print(f"※ 카카오 검색 실패({ex.__class__.__name__}), 수동 좌표표로 계속합니다.")
+                    return None
+                if r.status_code in (401, 403):
+                    # 키가 틀렸거나 카카오맵 사용 설정이 꺼진 경우: 이번 실행은 카카오 없이 진행
+                    print(f"※ 카카오 API 거부({r.status_code}): {r.text[:150]}")
+                    print("  키 값과 카카오 개발자 콘솔의 '카카오맵' 사용 설정을 확인하세요. 수동 좌표표로 계속합니다.")
+                    self.key = ""
+                    return None
+                if not r.ok:
+                    print(f"※ 카카오 검색 오류({r.status_code}), 이 장소는 건너뜁니다.")
+                    return None
                 docs = r.json().get("documents", [])
                 time.sleep(0.1)
                 if docs:
