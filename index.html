@@ -101,14 +101,26 @@ button{cursor:pointer}
 .basemap button[aria-pressed=true]{background:var(--ink)!important;color:var(--bg)!important;font-weight:700}
 .leaflet-control-attribution{background:rgba(14,17,22,.7)!important;color:var(--mute)}
 .leaflet-control-attribution a{color:var(--mute)}
-#toggle{display:none}
+.hit{width:40px;height:40px;display:grid;place-items:center}
+#toggle,#detail{display:none}
+#detail .back{min-height:40px;font-size:14px;margin-bottom:12px}
 @media(max-width:820px){
+ html,body{height:100dvh}
  body{grid-template-columns:1fr;grid-template-rows:1fr}
- #map{height:100vh;grid-area:1/1}
- aside{grid-area:1/1;position:fixed;left:0;right:0;bottom:0;height:auto;max-height:78vh;border-right:0;border-top:1px solid var(--line);border-radius:18px 18px 0 0;transform:translateY(calc(100% - 150px));transition:transform .25s}
+ #map{height:100vh;height:100dvh;grid-area:1/1}
+ aside{grid-area:1/1;position:fixed;left:0;right:0;bottom:0;height:auto;max-height:80vh;max-height:80dvh;border-right:0;border-top:1px solid var(--line);border-radius:18px 18px 0 0;transform:translateY(calc(100% - 64px));transition:transform .25s;box-shadow:0 -8px 30px rgba(0,0,0,.5)}
  aside.open{transform:none}
- #toggle{display:block;margin:8px auto 0;width:44px;min-height:6px;height:6px;padding:0;border-radius:3px;background:#3a4552;border:0}
- .top{padding-top:8px}
+ #toggle{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;width:100%;min-height:64px;flex:none;border:0;border-radius:18px 18px 0 0;background:transparent;font-size:15px;font-weight:700;color:var(--ink)}
+ #toggle::before{content:"";width:40px;height:5px;border-radius:3px;background:#4a5664}
+ #toggle b{color:var(--hot)}
+ .top{padding-top:0}
+ .top h1,.top .sub{display:none}
+ aside.dmode .top,aside.dmode .cnt,aside.dmode #list,aside.dmode .src{display:none}
+ aside.dmode #detail{display:block;padding:0 18px 24px;overflow-y:auto}
+ #detail .pp h3{font-size:19px}
+ #detail .pp .intro{max-height:none}
+ #detail .pp .acts a{padding:12px 6px;font-size:14px}
+ #detail .multi-list li{padding:12px 0}
  .leaflet-popup-content{width:250px!important}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -116,7 +128,8 @@ button{cursor:pointer}
 </head>
 <body>
 <aside id="side">
-<button id="toggle" aria-label="목록 펼치기/접기"></button>
+<button id="toggle" aria-expanded="false"><span id="tlabel">대회 목록 보기</span></button>
+<div id="detail"></div>
 <div class="top">
 <h1>전국 <span>마라톤</span> 대회 지도</h1>
 <p class="sub" id="sub">데이터 불러오는 중…</p>
@@ -236,10 +249,10 @@ function drawMarkers(list){
     es.sort((a,b)=>a.date.localeCompare(b.date));
     const u=es.some(e=>urg(e)==='hot')?'hot':es.some(e=>urg(e)==='later')?'later':'past';
     const n=es.length;
-    const icon=L.divIcon({className:'',html:`<div class="pin ${u==='hot'?'':u}${n>1?' multi':''}">${n>1?n:''}</div>`,iconSize:n>1?[26,26]:[16,16]});
+    // 보이는 점은 작게, 누르는 영역은 40px로 넉넉하게
+    const icon=L.divIcon({className:'',html:`<div class="hit"><div class="pin ${u==='hot'?'':u}${n>1?' multi':''}">${n>1?n:''}</div></div>`,iconSize:[40,40]});
     const m=L.marker([es[0].lat,es[0].lng],{icon,urg:u,n,keyboard:true,title:es.map(e=>e.name).join(', ')});
-    m.bindPopup(()=>popupHTML(es),{maxWidth:320,autoPanPadding:[40,40]});
-    m.on('popupopen',p=>{const el=p.popup.getElement();el.querySelectorAll('.multi-list li').forEach(li=>li.onclick=()=>{m.setPopupContent(popupHTML([ev.find(x=>x.id===li.dataset.id)]));highlight(li.dataset.id)});if(n===1)highlight(es[0].id)});
+    m.on('click',()=>showEvents(m,es));
     cluster.addLayer(m);markers[k]=m;
   });
 }
@@ -263,6 +276,20 @@ function renderBars(){
 function render(){
   const list=ev.filter(e=>match(e));
   renderBars();renderList(list);drawMarkers(list);
+  if(!$('side').classList.contains('open'))setSheet(false,false);
+}
+// 자동 점검용 (#selftest): 점 하나를 눌러 상세가 뜨는지 기록
+function selftest(){
+  const out=[];
+  const pin=document.querySelector('.leaflet-marker-icon .pin:not(.multi)');
+  out.push('pin:'+!!pin);
+  if(pin){pin.closest('.leaflet-marker-icon').click();}
+  setTimeout(()=>{
+    out.push('sheetOpen:'+$('side').classList.contains('open'),'dmode:'+$('side').classList.contains('dmode'));
+    out.push('detail:'+(($('detail').querySelector('h3')||{}).textContent||''));
+    out.push('popup:'+((document.querySelector('.leaflet-popup .pp h3')||{}).textContent||''));
+    document.body.insertAdjacentHTML('beforeend',`<pre id="selftest-result">${esc(out.join('\n'))}</pre>`);
+  },800);
 }
 function highlight(id){
   state.open=id;
@@ -270,12 +297,34 @@ function highlight(id){
   const c=document.querySelector(`.card[data-id="${CSS.escape(id)}"]`);
   if(c){c.classList.add('on');c.scrollIntoView({block:'nearest',behavior:'smooth'})}
 }
+const mobile=()=>matchMedia('(max-width:820px)').matches;
+function setSheet(open,detail){
+  const s=$('side');s.classList.toggle('open',open);s.classList.toggle('dmode',!!detail);
+  $('toggle').setAttribute('aria-expanded',open);
+  $('tlabel').innerHTML=open?'▼ 닫고 지도 보기':`▲ 대회 <b>${ev.filter(e=>match(e)).length}</b>개 목록 보기`;
+}
+function wireMulti(root,onPick){root.querySelectorAll('.multi-list li').forEach(li=>li.onclick=()=>onPick(ev.find(x=>x.id===li.dataset.id)))}
+// 모바일: 하단 패널에 상세 표시 / 데스크톱: 지도 팝업
+function showEvents(m,list){
+  if(list.length===1)highlight(list[0].id);
+  if(mobile()){
+    const d=$('detail');
+    d.innerHTML=`<button class="back">← 전체 목록</button>`+popupHTML(list);
+    d.querySelector('.back').onclick=()=>setSheet(true,false);
+    wireMulti(d,e=>showEvents(m,[e]));
+    d.scrollTop=0;setSheet(true,true);
+    if(m){const p=map.project(m.getLatLng());map.panTo(map.unproject(p.add([0,map.getSize().y*0.25])))}
+    return;
+  }
+  if(!m){L.popup({maxWidth:320}).setLatLng(map.getCenter()).setContent(popupHTML(list)).openOn(map);return}
+  m.unbindPopup();m.bindPopup(popupHTML(list),{maxWidth:320,autoPanPadding:[40,40]}).openPopup();
+  const el=m.getPopup().getElement();el&&wireMulti(el,e=>showEvents(m,[e]));
+}
 function openEvent(e){
   highlight(e.id);
-  if(e.lat==null){L.popup({maxWidth:320}).setLatLng(map.getCenter()).setContent(popupHTML([e])+'').openOn(map);return}
-  const m=markers[e.key];if(!m)return;
-  cluster.zoomToShowLayer(m,()=>{map.panTo(m.getLatLng());m.openPopup();const n=ev.filter(x=>x.key===e.key&&match(x)).length;if(n>1)m.setPopupContent(popupHTML([e]))});
-  if(innerWidth<=820)$('side').classList.remove('open');
+  const m=e.lat!=null&&markers[e.key];
+  if(!m){showEvents(null,[e]);return}
+  cluster.zoomToShowLayer(m,()=>showEvents(m,[e]));
 }
 
 function init(data){
@@ -290,8 +339,10 @@ function init(data){
   $('reg').onchange=render;$('q').oninput=render;
   $('reset').onclick=()=>{state.month='up';state.course='';$('q').value='';$('reg').value='';[...$('courses').children].forEach((x,i)=>x.setAttribute('aria-pressed',i===0));render();map.setView([36.2,127.8],7)};
   $('list').onclick=e=>{const c=e.target.closest('.card');if(c)openEvent(ev.find(x=>x.id===c.dataset.id))};
-  $('toggle').onclick=()=>$('side').classList.toggle('open');
-  render();
+  $('toggle').onclick=()=>setSheet(!$('side').classList.contains('open'),false);
+  map.on('click',()=>{if(mobile())setSheet(false,false)});
+  render();setSheet(false,false);
+  if(location.hash==='#selftest')setTimeout(selftest,1500);
 }
 fetch('events.json').then(r=>r.json()).then(init).catch(err=>{$('sub').textContent='데이터를 불러오지 못했습니다.';console.error(err)});
 }
