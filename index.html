@@ -253,14 +253,14 @@ function popupHTML(list){
     return `<div class="pp"><h3>${esc(list[0].venue)}</h3><div class="when">이 장소의 대회 ${list.length}개</div><ul class="multi-list">${list.map(e=>{const f=fmtDate(e);return `<li data-id="${esc(e.id)}"><span class="t">${esc(e.name)}</span><br><small>${f.md} (${f.wd}) · ${esc(ddTxt(e))} · ${esc(e.courses)}</small></li>`}).join('')}</ul></div>`;
   }
   const e=list[0],f=fmtDate(e),rs=regStatus(e);
-  const rows=[['종목',e.courses],['장소',`${e.region} ${e.venue}`],['주최',e.host],['연락처',e.phone],['접수',e.reg]].filter(r=>r[1]);
+  const rows=[['종목',e.courses],['장소',`${e.region} ${e.venue}`],['주최',e.host],['접수',e.reg]].filter(r=>r[1]);
   const dir=e.lat!=null?`https://map.kakao.com/link/to/${encodeURIComponent(e.venue)},${e.lat},${e.lng}`:'';
   return `<div class="pp"><h3>${esc(e.name)}</h3><div class="when">${esc(f.full)}${e.start?' '+esc(e.start)+' 출발':''} · ${esc(ddTxt(e))}</div>
   <div class="tags">${e.tags.map(t=>`<span class="tag t-${t}">${t}</span>`).join('')}${rs?`<span class="st ${rs[0]}">${rs[1]}</span>`:''}</div>
   <dl>${rows.map(r=>`<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join('')}</dl>
   ${e.intro?`<div class="intro">${esc(e.intro)}</div>`:''}
   ${e.prec==='city'?'<div class="note">지도 위치는 시 단위 근사치입니다.</div>':''}
-  <div class="acts">${e.url?`<a class="main" href="${esc(e.url)}" target="_blank" rel="noopener">대회 홈페이지</a>`:''}<a href="http://www.roadrun.co.kr/schedule/view.php?no=${esc(e.id)}" target="_blank" rel="noopener">원문 일정</a>${dir?`<a href="${esc(dir)}" target="_blank" rel="noopener">길찾기</a>`:''}</div></div>`;
+  <div class="acts">${e.url?`<a class="main" href="${esc(e.url)}" target="_blank" rel="noopener">대회 홈페이지</a>`:''}${dir?`<a href="${esc(dir)}" target="_blank" rel="noopener">길찾기</a>`:''}</div></div>`;
 }
 
 function drawMarkers(list){
