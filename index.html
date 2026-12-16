@@ -11,93 +11,101 @@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/MarkerCluster.min.css">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.css">
 <style>
-:root{--bg:#0e1116;--panel:#151a21;--card:#1b222b;--line:#2a333e;--ink:#eef2f6;--mute:#8d99a6;
---hot:#ff5a1f;--cool:#35c9ff;--past:#5b6570;--ok:#3ddc84;--warn:#ffc53d}
+/* 톤온톤: 주황 한 가지 색상의 명도·채도 단계로만 구성 */
+:root{--bg:#120c09;--panel:#1a120d;--card:#241912;--card2:#2e2018;--line:#3a2a1f;--ink:#fff1e8;--mute:#b8a091;
+--o1:#ff5a1f;--o2:#ff8a50;--o3:#ffb48c;--o4:#ffd9c2;--o5:#8a3a14;--o6:#5a3220;--past:#6a5446;--hot:var(--o1)}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Gothic A1",system-ui,sans-serif;display:grid;grid-template-columns:400px minmax(0,1fr);overflow:hidden}
 aside{background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;height:100vh;z-index:1000;position:relative}
 .top{padding:20px 18px 12px}
-h1{margin:0;font-size:26px;line-height:1.1;font-weight:800;letter-spacing:-.5px}
-h1 span{color:var(--hot)}
-.sub{color:var(--mute);font-size:13px;margin:6px 0 14px}
+h1{margin:0 0 16px;font-size:26px;line-height:1.1;font-weight:800;letter-spacing:-.5px}
+h1 span{color:var(--o1)}
 input,select,button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;min-height:42px;padding:0 12px}
 input,select{font-size:16px}
 button{cursor:pointer}
 :focus-visible{outline:2px solid var(--hot);outline-offset:2px}
 .row{display:flex;gap:8px;margin-bottom:10px}
 .row input{flex:1}
-#fbtn{display:flex;align-items:center;gap:6px;font-weight:700;flex:none}
-#fbtn b{background:var(--hot);color:#fff;border-radius:99px;font-size:12px;min-width:20px;height:20px;display:grid;place-items:center;padding:0 6px}
-#fbtn[aria-expanded=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-#fpanel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 12px 4px;margin-bottom:12px}
+.cnt{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 18px;border-top:1px solid var(--line)}
+#reset{min-height:32px;font-size:12px;padding:0 10px;background:transparent;color:var(--mute)}
+#fbtn{display:flex;align-items:center;gap:6px;font-weight:700;min-height:36px;padding:0 14px;border-radius:99px;background:var(--card2);border-color:var(--o6)}
+#fbtn::after{content:"▾";font-size:11px;color:var(--o3)}
+#fbtn[aria-expanded=true]::after{content:"▴"}
+#fbtn b{background:var(--o1);color:var(--bg);border-radius:99px;font-size:12px;min-width:20px;height:20px;display:grid;place-items:center;padding:0 6px}
+#fbtn[aria-expanded=true]{background:var(--o1);color:var(--bg);border-color:var(--o1)}
+#fbtn[aria-expanded=true] b{background:var(--bg);color:var(--o1)}
+#fbtn[aria-expanded=true]::after{color:var(--bg)}
+.fwrap{padding:0 18px}
+.fwrap:has(#fpanel[hidden]):has(.active:empty){display:none}
+#fpanel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 12px 4px;margin-bottom:10px}
 #fpanel[hidden]{display:none}
-#fpanel h2{font-size:12px;color:var(--mute);margin:0 0 6px;font-weight:600}
-#fpanel .chips button{background:var(--panel)}
-#fpanel .chips button[aria-pressed=true]{background:var(--ink)}
+#fpanel h2{font-size:12px;color:var(--o3);margin:0 0 6px;font-weight:600}
 .fhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
 .fhead span{font-size:13px;font-weight:700}
-.fhead button{min-height:30px;font-size:12px;padding:0 10px}
-.active{display:flex;flex-wrap:wrap;gap:6px;margin:-2px 0 12px}
+.fhead button{min-height:30px;font-size:12px;padding:0 10px;background:transparent;color:var(--mute)}
+.active{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
 .active:empty{display:none}
-.active button{min-height:30px;font-size:12px;padding:0 10px;border-radius:99px;background:#ff5a1f22;border-color:#ff5a1f66;color:#ffb08f}
+.active button{min-height:30px;font-size:12px;padding:0 10px;border-radius:99px;background:var(--card2);border-color:var(--o6);color:var(--o3)}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
-.chips button{min-height:32px;padding:0 11px;font-size:13px;border-radius:99px}
-.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}
+.chips button{min-height:32px;padding:0 11px;font-size:13px;border-radius:99px;background:var(--panel);color:var(--o4)}
+.chips button[aria-pressed=true]{background:var(--o1);color:var(--bg);border-color:var(--o1);font-weight:700}
 .bars{display:flex;align-items:flex-end;gap:4px;height:74px;margin-bottom:4px}
 .bars button{all:unset;cursor:pointer;flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;gap:3px}
-.bars i{display:block;width:100%;background:#2f3a47;border-radius:4px 4px 0 0;min-height:3px;transition:background .15s}
+.bars i{display:block;width:100%;background:var(--o6);border-radius:4px 4px 0 0;min-height:3px;transition:background .15s}
 .bars em{font-style:normal;font-size:11px;color:var(--mute)}
 .bars small{font-size:10px;color:var(--mute);height:12px}
-.bars button:hover i{background:#4a5a6c}
-.bars button[aria-pressed=true] i{background:var(--hot)}
-.bars button[aria-pressed=true] em{color:var(--ink);font-weight:700}
-.bars button:focus-visible{outline:2px solid var(--hot)}
-.cnt{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--mute);padding:8px 18px;border-top:1px solid var(--line)}
-.cnt button{min-height:28px;font-size:12px;padding:0 10px}
+.bars button:hover i{background:var(--o5)}
+.bars button[aria-pressed=true] i{background:var(--o1)!important}
+.bars button[aria-pressed=true] em{color:var(--o2);font-weight:700}
+.bars button:focus-visible{outline:2px solid var(--o1)}
 #list{list-style:none;margin:0;padding:0 10px 20px;overflow-y:auto;flex:1}
 #list li{margin:0 0 8px}
 .card{all:unset;box-sizing:border-box;display:grid;grid-template-columns:58px minmax(0,1fr);gap:12px;width:100%;padding:12px;background:var(--card);border:1px solid transparent;border-radius:12px;cursor:pointer}
 .card:hover{border-color:var(--line)}
-.card:focus-visible,.card.on{border-color:var(--hot)}
-.dd{text-align:center;border-radius:9px;padding:6px 0;background:#232c37;align-self:start}
-.dd b{display:block;font-size:13px;color:var(--hot)}
-.dd.later b{color:var(--cool)}.dd.past b{color:var(--past)}
+.card:focus-visible,.card.on{border-color:var(--o1)}
+.dd{text-align:center;border-radius:9px;padding:6px 0;background:var(--card2);align-self:start}
+.dd b{display:block;font-size:13px;color:var(--o1)}
+.dd.later b{color:var(--o3)}.dd.past b{color:var(--past)}
 .dd span{font-size:17px;font-weight:800;display:block;line-height:1.2}
 .dd small{font-size:11px;color:var(--mute)}
 .nm{font-weight:700;font-size:15px;line-height:1.35}
 .vn{font-size:13px;color:var(--mute);margin:2px 0 6px}
 .tags{display:flex;flex-wrap:wrap;gap:4px}
-.tag{font-size:11px;font-weight:700;padding:2px 7px;border-radius:99px;background:#26303b;color:#c7d0da}
-.t-풀{background:#ff5a1f26;color:#ff8a5c}.t-하프{background:#ffc53d26;color:#ffd36e}.t-10K{background:#35c9ff26;color:#7fdcff}
-.t-5K{background:#3ddc8426;color:#7ee8ab}.t-트레일{background:#a3e63526;color:#c3f07a}.t-울트라{background:#c77dff26;color:#dcb0ff}
-.st{font-size:11px;font-weight:700;padding:2px 7px;border-radius:99px;border:1px solid}
-.st.open{color:var(--ok);border-color:#3ddc8466}.st.soon{color:var(--warn);border-color:#ffc53d66}.st.closed{color:var(--mute);border-color:var(--line)}
+/* 종목: 같은 주황의 진하기 단계 */
+.tag{font-size:11px;font-weight:700;padding:2px 7px;border-radius:99px;background:var(--card2);color:var(--o4)}
+.t-풀{background:var(--o1);color:#1a0b04}.t-하프{background:var(--o2);color:#1a0b04}.t-10K{background:var(--o3);color:#2a1408}
+.t-5K{background:var(--o4);color:#2a1408}.t-트레일{background:var(--o6);color:var(--o3)}.t-울트라{background:var(--o5);color:var(--o4)}
+/* 접수 상태: 테두리만 */
+.st{font-size:11px;font-weight:700;padding:1px 7px;border-radius:99px;border:1px solid}
+.st.open{color:var(--o2);border-color:var(--o2)}.st.soon{color:var(--o4);border-color:var(--o4);border-style:dashed}.st.closed{color:var(--past);border-color:var(--line)}
 .past .nm,.past .vn{opacity:.5}
 .empty{color:var(--mute);padding:30px 10px;text-align:center}
-#map{height:100vh;background:#0b0d10;isolation:isolate}
+#map{height:100vh;background:#140d09;isolation:isolate}
+/* 배경 지도도 주황 톤으로 물들이기 */
+.leaflet-tile-pane{filter:sepia(.6) hue-rotate(-12deg) saturate(1.4) brightness(.92)}
 .src{font-size:11px;color:var(--mute);padding:8px 18px;border-top:1px solid var(--line)}
 .src a{color:var(--mute)}
 /* markers */
-.pin{width:16px;height:16px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 4px rgba(255,90,31,.25),0 0 14px rgba(255,90,31,.8);background:var(--hot)}
-.pin.later{background:var(--cool);box-shadow:0 0 0 4px rgba(53,201,255,.2),0 0 12px rgba(53,201,255,.6)}
-.pin.past{background:var(--past);box-shadow:none;border-color:#9aa4ae}
-.pin.multi{width:26px;height:26px;display:grid;place-items:center;font-size:12px;font-weight:800;color:#fff}
-.clu{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:14px;color:#fff;background:rgba(255,90,31,.9);box-shadow:0 0 0 6px rgba(255,90,31,.25),0 0 20px rgba(255,90,31,.6)}
-.clu.cool{background:rgba(53,201,255,.9);box-shadow:0 0 0 6px rgba(53,201,255,.2),0 0 18px rgba(53,201,255,.5)}
+.pin{width:16px;height:16px;border-radius:50%;border:2px solid var(--o4);box-shadow:0 0 0 4px rgba(255,90,31,.25),0 0 14px rgba(255,90,31,.8);background:var(--o1)}
+.pin.later{background:var(--o3);border-color:#fff4ec;box-shadow:0 0 0 4px rgba(255,180,140,.18),0 0 10px rgba(255,180,140,.45)}
+.pin.past{background:var(--past);box-shadow:none;border-color:var(--mute)}
+.pin.multi{width:26px;height:26px;display:grid;place-items:center;font-size:12px;font-weight:800;color:#1a0b04}
+.clu{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:14px;color:#1a0b04;background:var(--o1);box-shadow:0 0 0 6px rgba(255,90,31,.25),0 0 20px rgba(255,90,31,.6)}
+.clu.cool{background:var(--o3);box-shadow:0 0 0 6px rgba(255,180,140,.18),0 0 16px rgba(255,180,140,.4)}
 /* popup */
 .leaflet-popup-content-wrapper{background:var(--panel);color:var(--ink);border-radius:14px;border:1px solid var(--line);box-shadow:0 10px 40px rgba(0,0,0,.6)}
 .leaflet-popup-tip{background:var(--panel)}
 .leaflet-popup-content{margin:14px 16px;font:14px/1.5 "Gothic A1",system-ui,sans-serif;width:290px!important}
 .leaflet-container a.leaflet-popup-close-button{color:var(--mute)}
 .pp h3{margin:0 0 4px;font-size:17px;line-height:1.3}
-.pp .when{color:var(--hot);font-weight:700;font-size:13px;margin-bottom:8px}
+.pp .when{color:var(--o2);font-weight:700;font-size:13px;margin-bottom:8px}
 .pp dl{display:grid;grid-template-columns:3.6em minmax(0,1fr);gap:3px 8px;margin:8px 0;font-size:13px}
 .pp dt{color:var(--mute)}.pp dd{margin:0;overflow-wrap:anywhere}
 .pp .intro{font-size:12px;color:var(--mute);max-height:90px;overflow:auto;white-space:pre-line;margin:6px 0}
 .pp .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
 .pp .acts a{flex:1;text-align:center;text-decoration:none;font-size:12px;font-weight:700;padding:8px 6px;border-radius:8px;background:var(--card);color:var(--ink)!important;border:1px solid var(--line)}
-.pp .acts a.main{background:var(--hot);border-color:var(--hot)}
+.pp .acts a.main{background:var(--o1);border-color:var(--o1);color:#1a0b04!important}
 .pp .multi-list{margin:0;padding:0;list-style:none}
 .pp .multi-list li{padding:6px 0;border-top:1px solid var(--line);cursor:pointer}
 .pp .multi-list li:hover .t{color:var(--hot)}
@@ -107,8 +115,9 @@ button{cursor:pointer}
 .leaflet-control-zoom a,.basemap button{background:var(--panel)!important;color:var(--ink)!important;border-color:var(--line)!important}
 .basemap{display:flex;border-radius:10px;overflow:hidden;border:1px solid var(--line)}
 .basemap button{border:0;border-radius:0;min-height:34px;font-size:12px}
-.basemap button[aria-pressed=true]{background:var(--ink)!important;color:var(--bg)!important;font-weight:700}
-.leaflet-control-attribution{background:rgba(14,17,22,.7)!important;color:var(--mute)}
+.basemap button[aria-pressed=true]{background:var(--o1)!important;color:var(--bg)!important;font-weight:700}
+*{scrollbar-color:var(--o6) transparent;scrollbar-width:thin}
+.leaflet-control-attribution{background:rgba(26,18,13,.75)!important;color:var(--mute)}
 .leaflet-control-attribution a{color:var(--mute)}
 .hit{width:40px;height:40px;display:grid;place-items:center}
 #toggle,#detail{display:none}
@@ -121,11 +130,12 @@ button{cursor:pointer}
  aside.open{transform:none}
  aside.dragging{transition:none}
  #toggle{touch-action:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;width:100%;min-height:64px;flex:none;border:0;border-radius:18px 18px 0 0;background:transparent;font-size:15px;font-weight:700;color:var(--ink)}
- #toggle::before{content:"";width:40px;height:5px;border-radius:3px;background:#4a5664}
- #toggle b{color:var(--hot)}
- .top{padding-top:0;max-height:52vh;overflow-y:auto;flex:none}
- .top h1,.top .sub{display:none}
- aside.dmode .top,aside.dmode .cnt,aside.dmode #list,aside.dmode .src{display:none}
+ #toggle::before{content:"";width:40px;height:5px;border-radius:3px;background:var(--o6)}
+ #toggle b{color:var(--o1)}
+ .top{padding-top:0;flex:none}
+ .top h1{display:none}
+ .fwrap{max-height:42vh;overflow-y:auto;flex:none}
+ aside.dmode .top,aside.dmode .cnt,aside.dmode .fwrap,aside.dmode #list,aside.dmode .src{display:none}
  aside.dmode #detail{display:block;padding:0 18px 24px;overflow-y:auto}
  #detail .pp h3{font-size:19px}
  #detail .pp .intro{max-height:none}
@@ -142,18 +152,19 @@ button{cursor:pointer}
 <div id="detail"></div>
 <div class="top">
 <h1>전국 <span>마라톤</span> 대회 지도</h1>
-<p class="sub" id="sub">데이터 불러오는 중…</p>
-<div class="row"><input id="q" type="search" placeholder="대회명·장소·주최 검색" aria-label="검색"><button id="fbtn" aria-expanded="false" aria-controls="fpanel">필터</button></div>
+<div class="row"><input id="q" type="search" placeholder="대회명·장소·주최 검색" aria-label="검색"></div>
+<div class="bars" id="bars" aria-label="월별 대회 수"></div>
+</div>
+<div class="cnt"><button id="fbtn" aria-expanded="false" aria-controls="fpanel">필터</button><button id="reset">전체 초기화</button></div>
+<div class="fwrap">
 <div id="fpanel" hidden>
-<div class="fhead"><span>필터 (여러 개 선택 가능)</span><button id="fclear">선택 해제</button></div>
+<div class="fhead"><span>여러 개 선택할 수 있어요</span><button id="fclear">선택 해제</button></div>
 <h2>종목</h2><div class="chips" id="f-course"></div>
 <h2>접수 상태</h2><div class="chips" id="f-status"></div>
 <h2>지역</h2><div class="chips" id="f-region"></div>
 </div>
 <div class="active" id="active"></div>
-<div class="bars" id="bars" aria-label="월별 대회 수"></div>
 </div>
-<div class="cnt"><span id="count"></span><button id="reset">필터 초기화</button></div>
 <ol id="list"></ol>
 <div class="src">출처: <a href="http://www.roadrun.co.kr/schedule/list.php" target="_blank" rel="noopener">마라톤온라인 대회일정</a> · 일정과 접수 정보는 원문에서 꼭 확인하세요. 위치는 장소명 기준 근사 좌표입니다.</div>
 </aside>
@@ -276,7 +287,6 @@ function drawMarkers(list){
 
 // ---------- sidebar ----------
 function renderList(list){
-  $('count').textContent=`${list.length}개 대회`;
   $('list').innerHTML=list.map(e=>{
     const f=fmtDate(e),u=urg(e),rs=regStatus(e);
     return `<li class="${u==='past'?'past':''}"><button class="card${state.open===e.id?' on':''}" data-id="${esc(e.id)}"><span class="dd ${u==='hot'?'':u}"><b>${esc(ddTxt(e))}</b><span>${f.md}</span><small>${f.y!==today.getFullYear()?f.y+' ':''}${f.wd}요일</small></span><span><div class="nm">${esc(e.name)}</div><div class="vn">${esc(e.region)} · ${esc(e.venue)}</div><div class="tags">${e.tags.map(t=>`<span class="tag t-${t}">${t}</span>`).join('')}${rs&&u!=='past'?`<span class="st ${rs[0]}">${rs[1]}</span>`:''}</div></span></button></li>`;
@@ -287,7 +297,7 @@ function renderBars(){
   const ms=[...new Set(ev.map(e=>e.date.slice(0,7)))].sort();
   const cnt=m=>base.filter(e=>e.date.startsWith(m)).length;
   const max=Math.max(1,...ms.map(cnt));
-  $('bars').innerHTML=`<button data-m="up" aria-pressed="${state.month==='up'}" title="오늘 이후 전체"><small>${base.filter(e=>dday(e)>=0).length}</small><i style="height:100%;background:${state.month==='up'?'':'#3a4552'}"></i><em>예정</em></button>`+
+  $('bars').innerHTML=`<button data-m="up" aria-pressed="${state.month==='up'}" title="오늘 이후 전체"><small>${base.filter(e=>dday(e)>=0).length}</small><i style="height:100%"></i><em>예정</em></button>`+
     ms.map(m=>{const c=cnt(m);return `<button data-m="${m}" aria-pressed="${state.month===m}" title="${m.slice(0,4)}년 ${+m.slice(5)}월 ${c}개"><small>${c||''}</small><i style="height:${c/max*100}%"></i><em>${+m.slice(5)}월</em></button>`}).join('');
 }
 const FGROUPS={course:()=>COURSES.map(c=>[c,c]),status:()=>STATUS,region:()=>[...new Set(ev.map(e=>e.region))].sort().map(r=>[r,r])};
@@ -409,7 +419,6 @@ function initSwipe(){
 
 function init(data){
   ev=data.map(e=>({...e,key:e.lat!=null?e.lat.toFixed(4)+','+e.lng.toFixed(4):'x'+e.id,tags:courseTags(e)})).sort((a,b)=>a.date.localeCompare(b.date));
-  $('sub').textContent=`${ev[0].date.slice(0,7).replace('-','년 ')}월 ~ ${ev.at(-1).date.slice(0,7).replace('-','년 ')}월 · 전국 ${ev.length}개 대회`;
   const onChip=e=>{const b=e.target.closest('button[data-g]');if(b)toggleFilter(b.dataset.g,b.dataset.v)};
   $('fpanel').onclick=onChip;$('active').onclick=onChip;
   $('fbtn').onclick=()=>{const p=$('fpanel'),o=p.hidden;p.hidden=!o;$('fbtn').setAttribute('aria-expanded',o)};
@@ -424,7 +433,7 @@ function init(data){
   render();setSheet(false,false);
   if(location.hash==='#selftest')setTimeout(selftest,1500);
 }
-fetch('events.json').then(r=>r.json()).then(init).catch(err=>{$('sub').textContent='데이터를 불러오지 못했습니다.';console.error(err)});
+fetch('events.json').then(r=>r.json()).then(init).catch(err=>{$('list').innerHTML='<li class="empty">데이터를 불러오지 못했습니다.</li>';console.error(err)});
 }
 </script>
 </body>
