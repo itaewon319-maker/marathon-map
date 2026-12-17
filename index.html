@@ -160,6 +160,8 @@ button{cursor:pointer}
 .adl .two.rng{grid-template-columns:1fr 1fr}
 .adl input,.adl select{min-height:38px;font-size:15px;padding:0 8px}
 .evdel{margin-top:2px}
+.aedel{width:100%;min-height:40px!important;font-size:13px!important}
+.aedel[hidden]{display:none}
 .evedit{min-height:32px;font-size:12px;padding:0 12px;border-radius:8px;font-weight:700;flex:none}
 .psrch{display:flex;gap:6px}.psrch input{flex:1}
 #ae-find{min-height:38px;padding:0 12px;font-size:13px;font-weight:700;flex:none}
@@ -346,6 +348,7 @@ button{cursor:pointer}
 <div class="lerr" aria-live="polite"></div>
 <button type="submit" class="lgo" id="ae-go">등록하기</button>
 <button type="button" class="lskip">취소</button>
+<button type="button" class="jcancel evdel aedel" data-label="이 대회 삭제" hidden>이 대회 삭제</button>
 </form></div>
 <div id="map"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
@@ -366,8 +369,8 @@ let ev=[],byKey={},markers={},curPopup=null,rosterN=0;
 // 회원이 직접 등록한 대회(크롤링 목록에 없는 대회)는 참가 등록 정보에서 만들어 보여 줍니다.
 const mkCustom=(id,v)=>({id,name:v.name,date:v.date,start:v.start||'',region:v.region||'기타',venue:v.venue||'',courses:v.courses||'',host:'',reg:v.reg||'',url:/^https?:\/\//.test(v.url||'')?v.url:'',addr:v.addr||'',intro:'',lat:typeof v.lat==='number'?v.lat:null,lng:typeof v.lng==='number'?v.lng:null,key:typeof v.lat==='number'?v.lat.toFixed(4)+','+v.lng.toFixed(4):'x'+id,tags:courseTags({courses:v.courses||'',name:v.name}),custom:true,by:v.by||''});
 function customEvents(){
-  const ids=new Set(ev.map(e=>e.id)),g={};
-  EvStore.all().forEach(v=>{if(!ids.has(v.id)&&v.date)g[v.id]=mkCustom(v.id,v)});
+  const ids=new Set([...baseEv,...ev].map(e=>e.id)),g={};
+  EvStore.all().forEach(v=>{if(!ids.has(v.id)&&v.date&&!v.del)g[v.id]=mkCustom(v.id,v)});
   Store.all().forEach(x=>{if(!ids.has(x.eid)&&x.ev&&x.ev.date&&!g[x.eid])g[x.eid]=mkCustom(x.eid,x.ev)});
   return Object.values(g);
 }
@@ -376,7 +379,7 @@ let lastSig='';const customSig=()=>JSON.stringify([EvStore.all(),customEvents().
 let baseEv=[];
 function mergeEv(){
   const o={};EvStore.all().forEach(x=>o[x.id]=x);
-  return baseEv.map(e=>{const x=o[e.id];if(!x)return e;
+  return baseEv.filter(e=>!(o[e.id]&&o[e.id].del)).map(e=>{const x=o[e.id];if(!x)return e;
     const hasLL=typeof x.lat==='number'&&typeof x.lng==='number',lat=hasLL?x.lat:e.lat,lng=hasLL?x.lng:e.lng;
     const m={...e,name:x.name||e.name,date:x.date||e.date,start:x.start||'',region:x.region||e.region,venue:x.venue||'',addr:x.addr||'',courses:x.courses||'',reg:x.reg||'',url:/^https?:\/\//.test(x.url||'')?x.url:'',lat,lng,prec:hasLL?'':e.prec,edited:true};
     m.key=lat!=null?lat.toFixed(4)+','+lng.toFixed(4):'x'+e.id;m.tags=courseTags(m);return m}).sort((a,b)=>a.date.localeCompare(b.date));
@@ -544,7 +547,7 @@ function popupHTML(list){
   <dl>${rows.map(r=>`<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join('')}</dl>
   ${e.intro?`<div class="intro">${esc(e.intro)}</div>`:''}
   ${e.prec==='city'?'<div class="note">지도 위치는 시 단위 근사치입니다.</div>':''}
-  ${Auth.get()?`<div class="acts"><button type="button" class="evedit" data-edit="${esc(e.id)}">대회 수정</button>${e.edited?`<button type="button" class="jcancel evrev" data-rev="${esc(e.id)}" data-label="원래 정보로">원래 정보로</button>`:''}${e.custom&&e.by&&canDel(e)?`<button type="button" class="jcancel evdel" data-del="${esc(e.id)}" data-label="대회 삭제">대회 삭제</button>`:''}</div>`:''}<div class="acts">${e.url?`<a class="main" href="${esc(e.url)}" target="_blank" rel="noopener">대회 홈페이지</a>`:''}${dir?`<a href="${esc(dir)}" target="_blank" rel="noopener">길찾기</a>`:''}</div>${dday(e)>=0?joinHTML(e):''}</div>`;
+  ${Auth.get()?`<div class="acts"><button type="button" class="evedit" data-edit="${esc(e.id)}">대회 수정</button>${e.edited?`<button type="button" class="jcancel evrev" data-rev="${esc(e.id)}" data-label="원래 정보로">원래 정보로</button>`:''}</div>`:''}<div class="acts">${e.url?`<a class="main" href="${esc(e.url)}" target="_blank" rel="noopener">대회 홈페이지</a>`:''}${dir?`<a href="${esc(dir)}" target="_blank" rel="noopener">길찾기</a>`:''}</div>${dday(e)>=0?joinHTML(e):''}</div>`;
 }
 function groupsHTML(list,interactive){
   const g={},tag='span';list.forEach(x=>(g[x.course||'']??=[]).push(x));
@@ -705,6 +708,7 @@ function openAddEv(edit){
   $('ae-chips').innerHTML=['풀','하프','10K','5K'].map(c=>`<button type="button" data-c="${c}" aria-pressed="false">${c}</button>`).join('');
   f._edit=edit||null;$('ae-title').textContent=edit?'대회 수정':'대회 등록';$('ae-go').textContent=edit?'수정하기':'등록하기';
   f.querySelector('p').hidden=!!edit;
+  const db=f.querySelector('.aedel');db.hidden=!edit;delete db.dataset.arm;db.textContent=db.dataset.label;if(edit)db.dataset.del=edit.id;
   if(edit){
     const el=f.elements,set=(k,v)=>el[k].value=v||'';
     set('ename',edit.name);set('edate',edit.date);set('estart',startTxt(edit.start));set('evenue',edit.venue);set('eurl',edit.url);
@@ -789,7 +793,11 @@ function initAddEv(){
       const id=rb.dataset.rev;EvStore.remove(id);map.closePopup();render();const x=findEv(id);if(x)openEvent(x);alertBar('원래 대회 정보로 되돌렸어요.');return}
     const b=e.target.closest&&e.target.closest('.evdel');if(!b)return;
     if(!b.dataset.arm){b.dataset.arm='1';b.textContent='한 번 더 누르면 삭제돼요';return}
-    const id=b.dataset.del;EvStore.remove(id);Store.all().filter(x=>x.eid===id).forEach(x=>Store.remove(x.id));
+    const id=b.dataset.del,cur=findEv(id);$('addev').hidden=true;
+    if(baseEv.some(x=>x.id===id)&&cur){ // 크롤링 대회는 '삭제됨' 표시를 저장해 매일 크롤링해도 다시 나오지 않게
+      const u=Auth.get();EvStore.add({id,name:cur.name.slice(0,40),date:cur.date,start:startTxt(cur.start),region:String(cur.region||'').slice(0,10),venue:String(cur.venue||'').slice(0,40),courses:String(cur.courses||'').slice(0,80),reg:String(cur.reg||'').slice(0,60),url:String(cur.url||'').slice(0,300),by:u?`${u.team} ${u.name}`:'',ts:Date.now(),del:true});
+    }else EvStore.remove(id);
+    Store.all().filter(x=>x.eid===id).forEach(x=>Store.remove(x.id));
     map.closePopup();if(mobile())setSheet(true,false,true);render();alertBar('대회를 삭제했어요.');
   });
 }
@@ -947,7 +955,7 @@ async function selftest(){
     af.elements['ename'].value='점검 동네런 수정';af.elements['ecourses'].value='3K, 21K';af.requestSubmit();await wait(200);
     const ce2=EvStore.all().find(x=>x.id===ce.id);det3=mobile()?$('detail'):curPopup.getElement();
     out.push('edited: n='+EvStore.all().length+' name='+ce2.name+' courses='+ce2.courses+' lat='+ce2.lat+' by='+ce2.by+' detail='+det3.querySelector('h3').textContent+' roster='+$('roster').textContent.includes('점검 동네런 수정'));
-    const det2=mobile()?$('detail'):curPopup.getElement();let db=det2.querySelector('.evdel');db.click();out.push('delArmed:'+db.textContent);db.click();await wait(100);
+    const det2=mobile()?$('detail'):curPopup.getElement();out.push('noDelInDetail:'+!det2.querySelector('.evdel'));det2.querySelector('.evedit').click();let db=$('addev').querySelector('.aedel');out.push('delInForm:'+!db.hidden);db.click();out.push('delArmed:'+db.textContent);db.click();await wait(100);
     out.push('addEvGone:'+!$('list').querySelector(`.card[data-id="${ce.id}"]`)+' events='+EvStore.all().length+' entries='+Store.all().filter(x=>x.eid===ce.id).length);
     localStorage.removeItem(EvStore.k);
     // 크롤링 대회 수정
@@ -958,6 +966,10 @@ async function selftest(){
     dc=mobile()?$('detail'):curPopup.getElement();
     out.push('crawlEdited: list='+!!$('list').querySelector(`.card[data-id="${cr.id}"]`)+' listName='+($('list').querySelector(`.card[data-id="${cr.id}"] .nm`)||{}).textContent+' detail='+dc.querySelector('h3').textContent+' home='+(dc.querySelector('a.main')||{}).href+' marker='+!!markers[findEv(cr.id).key]+' dup='+allEv().filter(x=>x.id===cr.id).length+' regSame='+(findEv(cr.id).reg.replace(/\s/g,'')===crReg.replace(/\s/g,'')));
     let rv=dc.querySelector('.evrev');rv.click();rv.click();await wait(200);
+    const before=allEv().length;openEvent(findEv(cr.id));await wait(300);dc=mobile()?$('detail'):curPopup.getElement();dc.querySelector('.evedit').click();
+    db=$('addev').querySelector('.aedel');db.click();db.click();await wait(200);
+    out.push('crawlDeleted: gone='+!findEv(cr.id)+' card='+!!$('list').querySelector(`.card[data-id="${cr.id}"]`)+' count='+before+'->'+allEv().length+' marker='+!Object.values(markers).some(m=>m.options.title.includes(crName))+' flag='+!!(EvStore.all().find(x=>x.id===cr.id)||{}).del);
+    localStorage.removeItem(EvStore.k);render();
     out.push('crawlReverted: name='+(findEv(cr.id).name===crName)+' edited='+!!findEv(cr.id).edited+' overrides='+EvStore.all().length);
     localStorage.removeItem(EvStore.k);
     $('me').querySelector('[data-logout]').click();out.push('loggedOut:'+$('me').textContent);
