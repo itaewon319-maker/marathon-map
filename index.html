@@ -299,11 +299,9 @@ button{cursor:pointer}
 <p>로그인하면 대회에 참가 등록할 수 있어요.</p>
 <div class="lfield">소속<div class="tsel" role="group" aria-label="소속 선택"><button type="button" data-t="옥수수" aria-pressed="false">옥수수</button><button type="button" data-t="살방" aria-pressed="false">살방</button><button type="button" data-t="꼬비단" aria-pressed="false">꼬비단</button></div></div>
 <label>이름<input name="uname" maxlength="12" autocomplete="username"></label>
-<label>비밀번호<input name="pw" type="password" maxlength="30" autocomplete="current-password"></label>
 <div class="lerr" aria-live="polite"></div>
 <button type="submit" class="lgo">들어가기</button>
 <button type="button" class="lskip">로그인 없이 둘러보기</button>
-<small>처음 들어오면 입력한 비밀번호로 가입됩니다.</small>
 </form></div>
 <div id="map"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
@@ -380,13 +378,6 @@ const tmc=t=>{const i=TEAMS.indexOf(t);return i<0?'':' tm'+i};
 const Auth={get(){try{return JSON.parse(localStorage.getItem('mm_user'))}catch(_){return null}},
   set(u){u?localStorage.setItem('mm_user',JSON.stringify(u)):localStorage.removeItem('mm_user')}};
 const isMine=x=>{const u=Auth.get();return !!u&&x.name===u.name&&x.team===u.team};
-// 클라우드 계정용: 느린 해시(PBKDF2)로 저장
-async function hashPw2(t,n,pw){
-  const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveBits']);
-  const b=await crypto.subtle.deriveBits({name:'PBKDF2',salt:new TextEncoder().encode('marathon-map|'+t+'|'+n),iterations:150000,hash:'SHA-256'},k,256);
-  return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
-}
-async function hashPw(t,n,pw){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t+'|'+n+'|'+pw));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
 const startTxt=s=>{s=String(s||'').trim();if(/^\d{1,2}:\d{2}$/.test(s))return s.padStart(5,'0');if(/^\d{1,2}$/.test(s))return s.padStart(2,'0')+':00';return''};
 const courseOpts=e=>[...new Set(String(e.courses||'').split(',').map(x=>x.trim().replace(/km$/i,'K')).filter(x=>x&&x.length<=8))];
 const courseRank=c=>{const i=['풀','하프'].indexOf(c);if(i>=0)return i;const k=parseFloat(c);return isNaN(k)?999:1000-k};
@@ -609,27 +600,11 @@ function initLogin(){
   const box=$('login'),f=box.querySelector('form'),err=f.querySelector('.lerr');
   f.querySelector('.tsel').onclick=e=>{const b=e.target.closest('button');if(b)f.querySelectorAll('.tsel button').forEach(x=>x.setAttribute('aria-pressed',x===b))};
   f.querySelector('.lskip').onclick=()=>{sessionStorage.setItem('mm_guest','1');box.hidden=true};
-  f.onsubmit=async e=>{
+  f.onsubmit=e=>{
     e.preventDefault();
-    const tb=f.querySelector('.tsel [aria-pressed=true]'),team=tb?tb.dataset.t:'',name=f.elements['uname'].value.trim(),pw=f.elements['pw'].value;
+    const tb=f.querySelector('.tsel [aria-pressed=true]'),team=tb?tb.dataset.t:'',name=f.elements['uname'].value.trim();
     if(!team)return err.textContent='소속을 골라 주세요.';
     if(!name)return err.textContent='이름을 입력해 주세요.';
-    if(pw.length<4)return err.textContent='비밀번호는 4자 이상 입력해 주세요.';
-    const go=f.querySelector('.lgo');go.disabled=true;
-    try{
-      if(cloud){
-        const {f:F,db}=cloud,ref=F.doc(db,'accounts',`${team}_${name}`.replace(/[\/]/g,'-')),h=await hashPw2(team,name,pw);
-        const d=await F.getDoc(ref);
-        if(d.exists()){if(d.data().h!==h)return err.textContent='비밀번호가 맞지 않아요.'}
-        else await F.setDoc(ref,{h});
-      }else{
-        let acc={};try{acc=JSON.parse(localStorage.getItem('mm_accounts'))||{}}catch(_){}
-        const k=team+'|'+name,h=await hashPw(team,name,pw);
-        if(acc[k]&&acc[k]!==h)return err.textContent='비밀번호가 맞지 않아요.';
-        acc[k]=h;localStorage.setItem('mm_accounts',JSON.stringify(acc));
-      }
-    }catch(x){console.error(x);return err.textContent='연결이 안 돼요. 잠시 후 다시 시도해 주세요.'}
-    finally{go.disabled=false}
     Auth.set({team,name});box.hidden=true;afterAuth();
   };
   $('me').onclick=e=>{
@@ -746,7 +721,7 @@ async function selftest(){
     j.querySelector('.jlogin').click();out.push('loginOpened:'+!$('login').hidden);
     const lf=$('login').querySelector('form');
     lf.requestSubmit();await wait(100);out.push('noTeamErr:'+lf.querySelector('.lerr').textContent);
-    lf.querySelector('[data-t=살방]').click();lf.elements['uname'].value='테스트';lf.elements['pw'].value='1234';lf.requestSubmit();await wait(500);
+    lf.querySelector('[data-t=살방]').click();lf.elements['uname'].value='테스트';lf.requestSubmit();await wait(100);
     out.push('loggedIn:'+$('login').hidden+' me='+$('me').textContent);
     j=root.querySelector('.join');out.push('formNow:'+!!j.querySelector('form')+' who='+j.querySelector('.jme').textContent);
     const ch=j.querySelectorAll('.chips button');if(ch[1])ch[1].click();
@@ -769,8 +744,7 @@ async function selftest(){
     cb=$('roster').querySelector('.jcancel');cb.click();$('roster').querySelector('.jcancel').click();
     out.push('cancelRoster mine gone:'+!Store.all().some(x=>x.name==='테스트')+' other kept:'+Store.all().some(x=>x.id==='other')+' detailRefreshed:'+!root.querySelector('.join .jdone'));
     $('me').querySelector('[data-logout]').click();out.push('loggedOut:'+$('me').textContent);
-    openLogin();lf.querySelector('[data-t=살방]').click();lf.elements['uname'].value='테스트';lf.elements['pw'].value='9999';lf.requestSubmit();await wait(500);
-    out.push('wrongPw:'+lf.querySelector('.lerr').textContent+' stillOpen='+!$('login').hidden);
+    out.push('noPwField:'+!$('login').querySelector('[name=pw]'));
     localStorage.removeItem(Store.k);localStorage.removeItem('mm_accounts');
   }
   document.body.insertAdjacentHTML('beforeend',`<pre id="selftest-result">${esc(out.join('\n'))}</pre>`);
