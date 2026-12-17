@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>전국 마라톤 대회 지도</title>
 <meta name="description" content="국내 마라톤·트레일런 대회 일정을 지도에서 보고 월·지역·종목으로 찾아보세요.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -238,11 +238,11 @@ button{cursor:pointer}
  html,body{height:100dvh}
  body{grid-template-columns:1fr;grid-template-rows:1fr}
  #map{height:100vh;height:100dvh;grid-area:1/1}
- aside{grid-area:1/1;position:fixed;left:0;right:0;bottom:0;height:36px;max-height:100dvh;overflow:hidden;border-right:0;border-top:1px solid var(--line);border-radius:18px 18px 0 0;transition:height .25s;box-shadow:0 -8px 30px rgba(0,0,0,.5)}
+ aside{grid-area:1/1;position:fixed;left:0;right:0;bottom:0;height:calc(48px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);max-height:100dvh;overflow:hidden;border-right:0;border-top:1px solid var(--line);border-radius:18px 18px 0 0;transition:height .25s;box-shadow:0 -8px 30px rgba(0,0,0,.5)}
  aside.open{height:100vh;height:100dvh}
  aside.dragging{transition:none}
- #toggle{touch-action:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;width:100%;min-height:36px;flex:none;border:0;border-radius:18px 18px 0 0;background:transparent;font-size:15px;font-weight:700;color:var(--ink)}
- #toggle::before{content:"";width:40px;height:5px;border-radius:3px;background:#4a5664}
+ #toggle{touch-action:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;width:100%;min-height:48px;flex:none;border:0;border-radius:18px 18px 0 0;background:transparent;font-size:15px;font-weight:700;color:var(--ink)}
+ #toggle::before{content:"";width:48px;height:6px;border-radius:3px;background:#aab4c0}
  #toggle b{color:var(--hot)}
  .top{flex:none}
  .head{display:none}
@@ -716,7 +716,7 @@ function snapTo(i,dm){
 function initSwipe(){
   // 닫힘 / 중간(화면 55%) / 끝까지 세 곳 중 가까운 곳에 멈춥니다. 빠르게 밀면 그 방향 다음 칸으로.
   const s=$('side');let d=null,suppress=0;
-  const MIN=()=>$('toggle').offsetHeight,MAX=()=>innerHeight;
+  const MIN=()=>$('toggle').offsetHeight+parseFloat(getComputedStyle($('side')).paddingBottom||0),MAX=()=>innerHeight;
   const scroller=()=>s.classList.contains('dmode')?$('detail'):state.tab==='roster'?$('roster'):$('list');
   s.addEventListener('touchstart',e=>{
     if(!mobile()||e.touches.length>1){d=null;return}
