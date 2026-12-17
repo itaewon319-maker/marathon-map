@@ -315,7 +315,6 @@ button{cursor:pointer}
 <div id="fpanel" hidden>
 <div class="fhead"><span>여러 개 선택할 수 있어요</span><button id="fclear">선택 해제</button></div>
 <div class="pickrow" id="pickrow"></div>
-<h2>종목</h2><div class="chips" id="f-course"></div>
 </div>
 <div class="active" id="active"></div>
 </div>
@@ -364,7 +363,7 @@ const pd=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
 const WD='일월화수목금토';
 const COURSES=['풀','하프','10K','5K','트레일','울트라'];
 const STATUS=[['open','접수 중'],['soon','접수 예정'],['closed','접수 마감']];
-const state={tab:'roster',open:null,f:{year:new Set(),month:new Set(),course:new Set(),region:new Set()}};
+const state={tab:'roster',open:null,f:{year:new Set(),month:new Set(),wd:new Set(),region:new Set(),course:new Set()}};
 let ev=[],byKey={},markers={},curPopup=null,rosterN=0;
 // 회원이 직접 등록한 대회(크롤링 목록에 없는 대회)는 참가 등록 정보에서 만들어 보여 줍니다.
 const mkCustom=(id,v)=>({id,name:v.name,date:v.date,start:v.start||'',region:v.region||'기타',venue:v.venue||'',courses:v.courses||'',host:'',reg:v.reg||'',url:/^https?:\/\//.test(v.url||'')?v.url:'',addr:v.addr||'',intro:'',lat:typeof v.lat==='number'?v.lat:null,lng:typeof v.lng==='number'?v.lng:null,key:typeof v.lat==='number'?v.lat.toFixed(4)+','+v.lng.toFixed(4):'x'+id,tags:courseTags({courses:v.courses||'',name:v.name}),custom:true,by:v.by||''});
@@ -495,6 +494,7 @@ function match(e){
   if(dday(e)<0)return false;
   if(f.year.size&&!f.year.has(e.date.slice(0,4)))return false;
   if(f.month.size&&!f.month.has(String(+e.date.slice(5,7))))return false;
+  if(f.wd.size&&!f.wd.has(String(pd(e.date).getDay())))return false;
   if(f.region.size&&!f.region.has(e.region))return false;
   if(f.course.size&&!e.tags.some(t=>f.course.has(t)))return false;
   if(q&&!(e.name+' '+e.venue+' '+e.host+' '+e.courses).toLowerCase().includes(q))return false;
@@ -832,12 +832,14 @@ function renderList(list){
 const monthLab=m=>(+m.slice(0,4)!==today.getFullYear()?m.slice(2,4)+'년 ':'')+(+m.slice(5))+'월';
 const PICKS={year:{t:'년도',cols:3,o:()=>[...new Set(allEv().filter(e=>dday(e)>=0).map(e=>e.date.slice(0,4)))].sort().map(y=>[y,y+'년'])},
   month:{t:'월',cols:4,o:()=>Array.from({length:12},(_,i)=>[String(i+1),(i+1)+'월'])},
-  region:{t:'지역',cols:4,o:()=>[...new Set(allEv().map(e=>e.region))].sort().map(r=>[r,r])}};
-const FGROUPS={course:()=>COURSES.map(c=>[c,c])};
+  wd:{t:'요일',cols:4,o:()=>[1,2,3,4,5,6,0].map(d=>[String(d),WD[d]+'요일'])},
+  region:{t:'지역',cols:4,o:()=>[...new Set(allEv().map(e=>e.region))].sort().map(r=>[r,r])},
+  course:{t:'종목',cols:3,o:()=>COURSES.map(c=>[c,c])}};
+const FGROUPS={};
 function renderFilters(){
   const f=state.f;
   for(const g in FGROUPS)$('f-'+g).innerHTML=FGROUPS[g]().map(([v,t])=>`<button data-g="${g}" data-v="${esc(v)}" aria-pressed="${f[g].has(v)}">${esc(t)}</button>`).join('');
-  const n=f.year.size+f.month.size+f.course.size+f.region.size;
+  const n=Object.values(f).reduce((a,x)=>a+x.size,0);
   $('fbtn').innerHTML=`필터${n?` <b>${n}</b>`:''}`;
   const ALL={...FGROUPS};for(const g in PICKS)ALL[g]=PICKS[g].o;
   const lab=(g,v)=>(ALL[g]().find(x=>x[0]===v)||[,v])[1];
@@ -970,6 +972,9 @@ async function selftest(){
     db=$('addev').querySelector('.aedel');db.click();db.click();await wait(200);
     out.push('crawlDeleted: gone='+!findEv(cr.id)+' card='+!!$('list').querySelector(`.card[data-id="${cr.id}"]`)+' count='+before+'->'+allEv().length+' marker='+!Object.values(markers).some(m=>m.options.title.includes(crName))+' flag='+!!(EvStore.all().find(x=>x.id===cr.id)||{}).del);
     localStorage.removeItem(EvStore.k);render();
+    setTab('events');pk('wd',['6','0']);const wk=evs();out.push('wdFilter:'+wk.length+' ok='+wk.every(e=>[0,6].includes(pd(e.date).getDay())));
+    pk('course',['풀']);const wc=evs();out.push('courseFilter:'+wc.length+' ok='+wc.every(e=>e.tags.includes('풀')&&[0,6].includes(pd(e.date).getDay()))+' labels='+[...$('pickrow').querySelectorAll('.pick small')].map(x=>x.textContent).join('/')+' noChips='+!$('f-course'));
+    $('fclear').click();
     out.push('crawlReverted: name='+(findEv(cr.id).name===crName)+' edited='+!!findEv(cr.id).edited+' overrides='+EvStore.all().length);
     localStorage.removeItem(EvStore.k);
     $('me').querySelector('[data-logout]').click();out.push('loggedOut:'+$('me').textContent);
