@@ -324,7 +324,13 @@ let ev=[],byKey={},markers={},curPopup=null,rosterN=0;
 
 // ---------- 참가 명단 저장소 ----------
 // Firebase 설정을 넣으면 모든 회원이 같은 명단을 봅니다(Firestore). 비어 있으면 이 기기의 브라우저에만 저장합니다.
-const FIREBASE_CONFIG=null;
+const FIREBASE_CONFIG={
+  apiKey:"AIzaSyDgRDK9scvFxIaZcfQkQ0Vsxg4PBXdkKjM",
+  authDomain:"marathon-map-93e1e.firebaseapp.com",
+  projectId:"marathon-map-93e1e",
+  storageBucket:"marathon-map-93e1e.firebasestorage.app",
+  messagingSenderId:"292915354478",
+  appId:"1:292915354478:web:d4cedeb56c5050beaf7f7f"};
 let cloud=null;
 const docId=x=>`${x.eid}_${x.team}_${x.name}`.replace(/[\/]/g,'-');
 const cleanEntry=x=>({eid:String(x.eid),name:String(x.name),team:String(x.team||''),course:String(x.course||''),ts:Number(x.ts)||Date.now(),
@@ -350,7 +356,10 @@ async function initCloud(){
     const db=f.getFirestore(initializeApp(FIREBASE_CONFIG));
     cloud={db,f};
     let first=true;
-    f.onSnapshot(f.collection(db,'entries'),snap=>{
+    // 앞으로 열릴 대회의 등록만 불러옵니다(무료 읽기 한도 절약).
+    const ymd=`${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
+    f.onSnapshot(f.query(f.collection(db,'entries'),f.where('ev.date','>=',ymd)),snap=>{
+      cloud.ready=true;
       Store.cache=snap.docs.map(d=>({id:d.id,...d.data()}));
       renderRoster();
       // 입력 중인 등록 칸은 건드리지 않음
@@ -874,7 +883,7 @@ function init(data){
   };
   $('board').onclick=e=>{const pb=e.target.closest('[data-pdf]');if(pb)return exportPDF(pb);if(e.target===$('board')||e.target.closest('[data-close]'))$('board').hidden=true};
   document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('board').hidden=true;$('picker').hidden=true}});
-  initLogin();initCloud();
+  initLogin();if(location.hash!=='#selftest')initCloud(); // 자동 점검은 이 기기 저장으로
   addEventListener('storage',e=>{if(e.key===Store.k)renderRoster()});
   setTab('roster');
   map.on('click',()=>{if(mobile())setSheet(false,false)});
