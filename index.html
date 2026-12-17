@@ -46,14 +46,23 @@ button{cursor:pointer}
 .active{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
 .active:empty{display:none}
 .active button{min-height:30px;font-size:12px;padding:0 10px;border-radius:99px;background:#ff5a1f22;border-color:#ff5a1f66;color:#ffb08f}
-.wheels{display:flex;gap:8px;margin-bottom:12px}
-.wbox{flex:1;position:relative}
-.wbox::after{content:"";position:absolute;left:6px;right:6px;top:40px;height:40px;border-radius:8px;background:#ffffff0f;border:1px solid var(--line);pointer-events:none}
-.wheel{height:120px;overflow-y:auto;scroll-snap-type:y mandatory;border-radius:10px;background:var(--panel);scrollbar-width:none;overscroll-behavior:contain;-webkit-mask-image:linear-gradient(transparent,#000 35%,#000 65%,transparent);mask-image:linear-gradient(transparent,#000 35%,#000 65%,transparent)}
-.wheel::-webkit-scrollbar{display:none}
-.wheel .pad{height:40px}
-.wheel .opt{height:40px;display:grid;place-items:center;scroll-snap-align:center;color:var(--mute);font-size:15px;cursor:pointer;position:relative;z-index:1}
-.wheel .opt.sel{color:var(--ink);font-weight:800;font-size:17px}
+.pickrow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:12px}
+.pick{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;min-height:48px;padding:4px 10px;border-radius:10px;background:var(--panel);text-align:left}
+.pick small{font-size:11px;color:var(--mute)}
+.pick b{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.pick.on{border-color:var(--hot)}.pick.on b{color:var(--hot)}
+#picker{position:fixed;inset:0;z-index:2500;background:rgba(5,7,10,.7);display:grid;place-items:center;padding:16px}
+#picker[hidden]{display:none}
+.pk{width:100%;max-width:360px;max-height:80vh;max-height:80dvh;display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+.pk header{padding:16px 16px 10px}
+.pk h3{margin:0;font-size:16px;font-weight:800}
+.pk header span{font-size:12px;color:var(--mute)}
+.pkgrid{display:grid;grid-template-columns:repeat(var(--cols,4),minmax(0,1fr));gap:6px;padding:0 16px;overflow-y:auto}
+.pkgrid button{min-height:36px;padding:0 4px;font-size:13px;border-radius:9px;background:var(--card)}
+.pkgrid button[aria-pressed=true]{background:var(--hot);border-color:var(--hot);color:#fff;font-weight:700}
+.pk footer{display:flex;gap:8px;padding:14px 16px 16px}
+.pk footer button{flex:1;min-height:42px;font-size:14px}
+.pk .pkok{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:800}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
 .chips button{min-height:32px;padding:0 11px;font-size:13px;border-radius:99px;background:var(--panel)}
 .chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}
@@ -266,9 +275,8 @@ button{cursor:pointer}
 <div class="fwrap">
 <div id="fpanel" hidden>
 <div class="fhead"><span>여러 개 선택할 수 있어요</span><button id="fclear">선택 해제</button></div>
-<h2>날짜</h2><div class="wheels"><div class="wbox"><div class="wheel" id="w-year" aria-label="년도 선택"></div></div><div class="wbox"><div class="wheel" id="w-month" aria-label="월 선택"></div></div></div>
+<h2>날짜 · 지역</h2><div class="pickrow" id="pickrow"></div>
 <h2>종목</h2><div class="chips" id="f-course"></div>
-<h2>지역</h2><div class="chips" id="f-region"></div>
 </div>
 <div class="active" id="active"></div>
 </div>
@@ -277,6 +285,7 @@ button{cursor:pointer}
 </div>
 </aside>
 <div id="board" hidden></div>
+<div id="picker" hidden><div class="pk" role="dialog" aria-modal="true"><header><h3 id="pk-title"></h3><span>여러 개 선택할 수 있어요</span></header><div class="pkgrid" id="pk-grid"></div><footer><button type="button" class="pkall">전체</button><button type="button" class="pkok">완료</button></footer></div></div>
 <div id="login" hidden><form class="lg" novalidate>
 <h2>전국 <span>마라톤</span> 대회 지도</h2>
 <p>로그인하면 대회에 참가 등록할 수 있어요.</p>
@@ -552,41 +561,34 @@ function renderList(list){
   }).join('')||'<li class="empty">조건에 맞는 대회가 없습니다.</li>';
 }
 const monthLab=m=>(+m.slice(0,4)!==today.getFullYear()?m.slice(2,4)+'년 ':'')+(+m.slice(5))+'월';
-const WHEELS={year:()=>[['','전체'],...[...new Set(ev.filter(e=>dday(e)>=0).map(e=>e.date.slice(0,4)))].sort().map(y=>[y,y+'년'])],
-  month:()=>[['','전체'],...Array.from({length:12},(_,i)=>[String(i+1),(i+1)+'월'])]};
-const FGROUPS={course:()=>COURSES.map(c=>[c,c]),region:()=>[...new Set(ev.map(e=>e.region))].sort().map(r=>[r,r])};
+const PICKS={year:{t:'년도',cols:3,o:()=>[...new Set(ev.filter(e=>dday(e)>=0).map(e=>e.date.slice(0,4)))].sort().map(y=>[y,y+'년'])},
+  month:{t:'월',cols:4,o:()=>Array.from({length:12},(_,i)=>[String(i+1),(i+1)+'월'])},
+  region:{t:'지역',cols:4,o:()=>[...new Set(ev.map(e=>e.region))].sort().map(r=>[r,r])}};
+const FGROUPS={course:()=>COURSES.map(c=>[c,c])};
 function renderFilters(){
   const f=state.f;
   for(const g in FGROUPS)$('f-'+g).innerHTML=FGROUPS[g]().map(([v,t])=>`<button data-g="${g}" data-v="${esc(v)}" aria-pressed="${f[g].has(v)}">${esc(t)}</button>`).join('');
   const n=f.year.size+f.month.size+f.course.size+f.region.size;
   $('fbtn').innerHTML=`필터${n?` <b>${n}</b>`:''}`;
-  const ALL={...WHEELS,...FGROUPS},lab=(g,v)=>(ALL[g]().find(x=>x[0]===v)||[,v])[1];
-  syncWheels();
+  const ALL={...FGROUPS};for(const g in PICKS)ALL[g]=PICKS[g].o;
+  const lab=(g,v)=>(ALL[g]().find(x=>x[0]===v)||[,v])[1];
+  $('pickrow').innerHTML=Object.keys(PICKS).map(g=>{const v=[...f[g]].map(x=>lab(g,x));
+    return `<button class="pick${v.length?' on':''}" data-pick="${g}"><small>${PICKS[g].t}</small><b>${v.length?esc(v.length>2?v[0]+' 외 '+(v.length-1):v.join(', ')):'전체'}</b></button>`}).join('');
   $('active').innerHTML=Object.keys(ALL).flatMap(g=>[...f[g]].map(v=>`<button data-g="${g}" data-v="${esc(v)}" aria-label="${esc(lab(g,v))} 필터 빼기">${esc(lab(g,v))} ✕</button>`)).join('');
 }
-// 스크롤 휠: 가운데 칸에 멈춘 값이 선택됩니다.
-const ROW=40;
-function buildWheels(){
-  for(const g in WHEELS){
-    const w=$('w-'+g);let t=null;
-    w.innerHTML=`<div class="pad"></div>${WHEELS[g]().map(([v,l])=>`<div class="opt" data-v="${esc(v)}">${esc(l)}</div>`).join('')}<div class="pad"></div>`;
-    w.onscroll=()=>{if(w._sync)return;w._busy=true;markWheel(w);clearTimeout(t);t=setTimeout(()=>{
-      w._busy=false;const o=WHEELS[g](),i=Math.max(0,Math.min(o.length-1,Math.round(w.scrollTop/ROW))),v=o[i][0],set=state.f[g];
-      if((set.values().next().value||'')===v)return;
-      set.clear();if(v)set.add(v);render();
-    },140)};
-    w.onclick=e=>{const o=e.target.closest('.opt');if(o)w.scrollTo({top:[...w.querySelectorAll('.opt')].indexOf(o)*ROW,behavior:'smooth'})};
-  }
+// 년도·월·지역은 팝업에서 여러 개 고릅니다. 누를 때마다 바로 적용됩니다.
+let pickG=null;
+function openPicker(g){
+  pickG=g;const P=PICKS[g];
+  $('pk-title').textContent=P.t+' 선택';$('pk-grid').style.setProperty('--cols',P.cols);
+  drawPicker();$('picker').hidden=false;
 }
-function markWheel(w){const i=Math.round(w.scrollTop/ROW);w.querySelectorAll('.opt').forEach((o,k)=>o.classList.toggle('sel',k===i))}
-function syncWheels(){
-  for(const g in WHEELS){
-    const w=$('w-'+g);if(!w||!w.firstChild)continue;
-    const v=state.f[g].values().next().value||'',i=Math.max(0,WHEELS[g]().findIndex(x=>x[0]===v));
-    if(w._busy)continue;
-    if(Math.round(w.scrollTop/ROW)!==i){w._sync=true;w.scrollTop=i*ROW;requestAnimationFrame(()=>requestAnimationFrame(()=>w._sync=false))}
-    markWheel(w);
-  }
+function drawPicker(){const set=state.f[pickG];$('pk-grid').innerHTML=PICKS[pickG].o().map(([v,l])=>`<button type="button" data-v="${esc(v)}" aria-pressed="${set.has(v)}">${esc(l)}</button>`).join('')}
+function initPicker(){
+  $('pickrow').onclick=e=>{const b=e.target.closest('[data-pick]');if(b)openPicker(b.dataset.pick)};
+  $('pk-grid').onclick=e=>{const b=e.target.closest('button');if(!b)return;toggleFilter(pickG,b.dataset.v);drawPicker()};
+  $('picker').querySelector('.pkall').onclick=()=>{state.f[pickG].clear();render();drawPicker()};
+  $('picker').onclick=e=>{if(e.target===$('picker')||e.target.closest('.pkok'))$('picker').hidden=true};
 }
 function toggleFilter(g,v){const s=state.f[g];s.has(v)?s.delete(v):s.add(v);render()}
 function render(){
@@ -606,10 +608,15 @@ async function selftest(){
   out.push('all:'+cnt());
   $('fbtn').click();
   out.push('noStatus:'+!$('f-status'));
-  setTab('events');syncWheels();  const wy=$('w-year'),wm=$('w-month');wy.scrollTop=ROW*2;wy.dispatchEvent(new Event('scroll'));wm.scrollTop=ROW*3;wm.dispatchEvent(new Event('scroll'));await wait(400);
-  const yv=wy.querySelector('.opt.sel').textContent,mv=wm.querySelector('.opt.sel').textContent;
-  out.push('wheel '+yv+' '+mv+':'+cnt()+' ok='+[...$('list').querySelectorAll('.card')].every(c=>{const d=ev.find(x=>x.id===c.dataset.id).date;return d.startsWith(yv.slice(0,4))&&+d.slice(5,7)===parseInt(mv)})+' chips='+$('active').textContent);
-  $('fclear').click();await wait(50);out.push('cleared:'+cnt()+' wheelTop='+wy.scrollTop+','+wm.scrollTop);
+  setTab('events');
+  const pk=(g,vals)=>{$('pickrow').querySelector(`[data-pick=${g}]`).click();vals.forEach(v=>$('pk-grid').querySelector(`[data-v="${v}"]`).click());$('picker').querySelector('.pkok').click()};
+  pk('year',['2027']);pk('month',['3','4']);
+  const evs=()=>[...$('list').querySelectorAll('.card')].map(c=>ev.find(x=>x.id===c.dataset.id));
+  out.push('2027 3·4월:'+cnt()+' ok='+evs().every(e=>e.date.startsWith('2027')&&['03','04'].includes(e.date.slice(5,7))));
+  pk('region',['서울','경기']);
+  out.push('+서울·경기:'+cnt()+' ok='+evs().every(e=>['서울','경기'].includes(e.region))+' picks='+[...$('pickrow').querySelectorAll('b')].map(b=>b.textContent).join('/')+' chips='+$('active').children.length);
+  $('pickrow').querySelector('[data-pick=month]').click();$('picker').querySelector('.pkall').click();out.push('monthAll:'+cnt()+' pickerOpen='+!$('picker').hidden);$('picker').click();
+  $('fclear').click();out.push('cleared:'+cnt());
   $('fbtn').click();setTab('roster');
   out.push('noBars:'+!$('bars')+' noDday:'+!/D-\d/.test($('list').textContent)+' noVenue:'+!$('list').querySelector('.vn'));
   if(mobile()){
@@ -704,7 +711,7 @@ function initSwipe(){
   const MIN=()=>$('toggle').offsetHeight,MAX=()=>innerHeight;
   const scroller=()=>s.classList.contains('dmode')?$('detail'):state.tab==='roster'?$('roster'):$('list');
   s.addEventListener('touchstart',e=>{
-    if(!mobile()||e.touches.length>1||e.target.closest('.wheel')){d=null;return}
+    if(!mobile()||e.touches.length>1){d=null;return}
     const t=e.touches[0];
     d={y0:t.clientY,x0:t.clientX,dy:0,h0:s.getBoundingClientRect().height,open:s.classList.contains('open'),inScroll:!!e.target.closest('#list,#detail,#roster,.top,.fwrap'),on:false};
   },{passive:true});
@@ -740,8 +747,8 @@ function init(data){
   ev=data.map(e=>({...e,key:e.lat!=null?e.lat.toFixed(4)+','+e.lng.toFixed(4):'x'+e.id,tags:courseTags(e)})).sort((a,b)=>a.date.localeCompare(b.date));
   const onChip=e=>{const b=e.target.closest('button[data-g]');if(b)toggleFilter(b.dataset.g,b.dataset.v)};
   $('fpanel').onclick=onChip;$('active').onclick=onChip;
-  buildWheels();
-  $('fbtn').onclick=()=>{const p=$('fpanel'),o=p.hidden;p.hidden=!o;$('fbtn').setAttribute('aria-expanded',o);if(o)syncWheels()};
+  initPicker();
+  $('fbtn').onclick=()=>{const p=$('fpanel'),o=p.hidden;p.hidden=!o;$('fbtn').setAttribute('aria-expanded',o)};
   $('fclear').onclick=()=>{Object.values(state.f).forEach(s=>s.clear());render()};
   $('q').oninput=render;
   $('reset').onclick=()=>{Object.values(state.f).forEach(s=>s.clear());$('q').value='';render();map.setView([36.2,127.8],7)};
@@ -755,7 +762,7 @@ function init(data){
     const cb=e.target.closest('.jcancel');if(cb&&armCancel(cb))refreshJoins();
   };
   $('board').onclick=e=>{if(e.target===$('board')||e.target.closest('[data-close]'))$('board').hidden=true};
-  document.addEventListener('keydown',e=>{if(e.key==='Escape')$('board').hidden=true});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('board').hidden=true;$('picker').hidden=true}});
   initLogin();
   addEventListener('storage',e=>{if(e.key===Store.k)renderRoster()});
   setTab('roster');
