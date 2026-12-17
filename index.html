@@ -624,7 +624,8 @@ async function selftest(){
       el.dispatchEvent(new TouchEvent('touchstart',{touches:[mk(y0)],bubbles:true,cancelable:true}));
       for(let y=y0;y0<y1?y<=y1:y>=y1;y+=(y1>y0?20:-20))el.dispatchEvent(new TouchEvent('touchmove',{touches:[mk(y)],bubbles:true,cancelable:true}));
       el.dispatchEvent(new TouchEvent('touchend',{touches:[],changedTouches:[mk(y1)],bubbles:true,cancelable:true}))};
-    const r0=$('toggle').getBoundingClientRect();sw(r0.top+15,r0.top-300);out.push('swipeUp->open:'+$('side').classList.contains('open')+' freeStopH='+Math.round($('side').getBoundingClientRect().height)+' of '+innerHeight);
+    const r0=$('toggle').getBoundingClientRect();sw(r0.top+15,r0.top-300);out.push('swipeUp->open:'+$('side').classList.contains('open')+' snapH='+$('side').style.height+' mid='+MID());
+    const rr=$('toggle').getBoundingClientRect();sw(rr.top+15,20);out.push('longUp->full:'+($('side').style.height===''&&$('side').classList.contains('open')));
     const r=$('toggle').getBoundingClientRect();sw(r.top+15,r.top+300);out.push('swipeDown->open:'+$('side').classList.contains('open'));
   }
   const pin=document.querySelector('.leaflet-marker-icon .pin:not(.multi)');
@@ -688,7 +689,7 @@ function showEvents(m,list){
     d.innerHTML=`<button class="back">← 전체 목록</button>`+popupHTML(list);
     d.querySelector('.back').onclick=()=>setSheet(true,false,true);
     wireMulti(d,e=>showEvents(m,[e]));wireJoin(d.querySelector('.join'));
-    d.scrollTop=0;setSheet(true,true,true);
+    d.scrollTop=0;if($('side').classList.contains('open'))setSheet(true,true,true);else snapTo(1,true);
     if(m){const p=map.project(m.getLatLng());map.panTo(map.unproject(p.add([0,map.getSize().y*0.25])))}
     return;
   }
@@ -705,15 +706,22 @@ function openEvent(e){
 }
 
 // 모바일 하단 패널: 손가락으로 밀어 올리면 열리고 끌어 내리면 닫힙니다.
+const MID=()=>Math.round(innerHeight*0.55);
+function snapTo(i,dm){
+  const s=$('side');
+  if(i===0)return setSheet(false,false);
+  if(i===2)return setSheet(true,dm);
+  s.classList.add('open');s.style.height=MID()+'px';setSheet(true,dm,true);
+}
 function initSwipe(){
-  // 손을 뗀 높이에 그대로 멈춥니다(프리스탑). 거의 닫히면 닫고, 거의 끝까지면 끝까지 엽니다.
+  // 닫힘 / 중간(화면 55%) / 끝까지 세 곳 중 가까운 곳에 멈춥니다. 빠르게 밀면 그 방향 다음 칸으로.
   const s=$('side');let d=null,suppress=0;
   const MIN=()=>$('toggle').offsetHeight,MAX=()=>innerHeight;
   const scroller=()=>s.classList.contains('dmode')?$('detail'):state.tab==='roster'?$('roster'):$('list');
   s.addEventListener('touchstart',e=>{
     if(!mobile()||e.touches.length>1){d=null;return}
     const t=e.touches[0];
-    d={y0:t.clientY,x0:t.clientX,dy:0,h0:s.getBoundingClientRect().height,open:s.classList.contains('open'),inScroll:!!e.target.closest('#list,#detail,#roster,.top,.fwrap'),on:false};
+    d={t0:Date.now(),y0:t.clientY,x0:t.clientX,dy:0,h0:s.getBoundingClientRect().height,open:s.classList.contains('open'),inScroll:!!e.target.closest('#list,#detail,#roster,.top,.fwrap'),on:false};
   },{passive:true});
   s.addEventListener('touchmove',e=>{
     if(!d)return;
@@ -732,15 +740,19 @@ function initSwipe(){
     if(d&&d.on){
       s.classList.remove('dragging');
       const h=s.getBoundingClientRect().height,dm=s.classList.contains('dmode');
-      if(h<MIN()+50)setSheet(false,false);
-      else if(h>MAX()-50)setSheet(true,dm);
-      else{s.classList.add('open');setSheet(true,dm,true)}
+      const snaps=[MIN(),MID(),MAX()],v=-d.dy/Math.max(1,Date.now()-d.t0); // 위로 + (px/ms)
+      let i=snaps.reduce((b,x,k)=>Math.abs(x-h)<Math.abs(snaps[b]-h)?k:b,0);
+      if(v>0.5)i=snaps.findIndex(x=>x>h+10);if(i<0)i=2;
+      if(v<-0.5){i=-1;snaps.forEach((x,k)=>{if(x<h-10)i=k});if(i<0)i=0}
+      snapTo(i,dm);
       suppress=Date.now();
     }
     d=null;
   };
-  s.addEventListener('touchend',end);s.addEventListener('touchcancel',end);
+  s.addEventListener('touchend',end);
+  s.addEventListener('touchcancel',end);
   $('toggle').addEventListener('click',e=>{if(Date.now()-suppress<400)e.stopImmediatePropagation()});
+  $('toggle').onclick=()=>s.classList.contains('open')?setSheet(false,false):snapTo(1,false);
 }
 
 function init(data){
@@ -766,7 +778,6 @@ function init(data){
   initLogin();
   addEventListener('storage',e=>{if(e.key===Store.k)renderRoster()});
   setTab('roster');
-  $('toggle').onclick=()=>setSheet(!$('side').classList.contains('open'),false);
   map.on('click',()=>{if(mobile())setSheet(false,false)});
   render();setSheet(false,false);
   if(location.hash==='#selftest')setTimeout(selftest,1500);
