@@ -49,26 +49,17 @@ button{cursor:pointer}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
 .chips button{min-height:32px;padding:0 11px;font-size:13px;border-radius:99px;background:var(--panel)}
 .chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}
-.bars{display:flex;align-items:flex-end;gap:4px;height:74px;margin-bottom:4px}
-.bars button{all:unset;cursor:pointer;flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;gap:3px}
-.bars i{display:block;width:100%;background:#2f3a47;border-radius:4px 4px 0 0;min-height:3px;transition:background .15s}
-.bars em{font-style:normal;font-size:11px;color:var(--mute)}
-.bars small{font-size:10px;color:var(--mute);height:12px}
-.bars button:hover i{background:#4a5a6c}
-.bars button[aria-pressed=true] i{background:var(--hot)}
-.bars button[aria-pressed=true] em{color:var(--ink);font-weight:700}
-.bars button:focus-visible{outline:2px solid var(--hot)}
 #list{list-style:none;margin:0;padding:0 10px 20px;overflow-y:auto;flex:1}
 #list li{margin:0 0 8px}
 .card{all:unset;box-sizing:border-box;display:grid;grid-template-columns:58px minmax(0,1fr);gap:12px;width:100%;padding:12px;background:var(--card);border:1px solid transparent;border-radius:12px;cursor:pointer}
 .card:hover{border-color:var(--line)}
 .card:focus-visible,.card.on{border-color:var(--hot)}
-.dd{text-align:center;border-radius:9px;padding:6px 0;background:var(--card2);align-self:start}
+.dd{text-align:center;border-radius:9px;padding:8px 0;background:var(--card2);align-self:start}
 .dd b{display:block;font-size:13px;color:var(--hot)}
 .dd.later b{color:var(--cool)}.dd.past b{color:var(--past)}
 .dd span{font-size:17px;font-weight:800;display:block;line-height:1.2}
 .dd small{font-size:11px;color:var(--mute)}
-.nm{font-weight:700;font-size:15px;line-height:1.35}
+.nm{font-weight:700;font-size:15px;line-height:1.35;margin-bottom:6px}
 .vn{font-size:13px;color:var(--mute);margin:2px 0 6px}
 .tags{display:flex;flex-wrap:wrap;gap:4px}
 .tag{font-size:11px;font-weight:700;padding:2px 7px;border-radius:99px;background:#26303b;color:#c7d0da}
@@ -203,7 +194,7 @@ button{cursor:pointer}
  html,body{height:100dvh}
  body{grid-template-columns:1fr;grid-template-rows:1fr}
  #map{height:100vh;height:100dvh;grid-area:1/1}
- aside{grid-area:1/1;position:fixed;left:0;right:0;bottom:0;height:auto;max-height:80vh;max-height:80dvh;border-right:0;border-top:1px solid var(--line);border-radius:18px 18px 0 0;transform:translateY(calc(100% - 36px));transition:transform .25s;box-shadow:0 -8px 30px rgba(0,0,0,.5)}
+ aside{grid-area:1/1;position:fixed;left:0;right:0;bottom:0;height:auto;height:100vh;height:100dvh;max-height:none;border-right:0;border-top:1px solid var(--line);border-radius:18px 18px 0 0;transform:translateY(calc(100% - 36px));transition:transform .25s;box-shadow:0 -8px 30px rgba(0,0,0,.5)}
  aside.open{transform:none}
  aside.dragging{transition:none}
  #toggle{touch-action:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;width:100%;min-height:36px;flex:none;border:0;border-radius:18px 18px 0 0;background:transparent;font-size:15px;font-weight:700;color:var(--ink)}
@@ -235,12 +226,12 @@ button{cursor:pointer}
 <div class="pane" id="evtab" role="tabpanel" hidden>
 <div class="top">
 <div class="row"><input id="q" type="search" placeholder="대회명·장소·주최 검색" aria-label="검색"></div>
-<div class="bars" id="bars" aria-label="월별 대회 수"></div>
 </div>
 <div class="cnt"><button id="fbtn" aria-expanded="false" aria-controls="fpanel">필터</button><button id="reset">전체 초기화</button></div>
 <div class="fwrap">
 <div id="fpanel" hidden>
 <div class="fhead"><span>여러 개 선택할 수 있어요</span><button id="fclear">선택 해제</button></div>
+<h2>월</h2><div class="chips" id="f-month"></div>
 <h2>종목</h2><div class="chips" id="f-course"></div>
 <h2>접수 상태</h2><div class="chips" id="f-status"></div>
 <h2>지역</h2><div class="chips" id="f-region"></div>
@@ -277,7 +268,7 @@ const pd=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
 const WD='일월화수목금토';
 const COURSES=['풀','하프','10K','5K','트레일','울트라'];
 const STATUS=[['open','접수 중'],['soon','접수 예정'],['closed','접수 마감']];
-const state={tab:'roster',month:'up',open:null,f:{course:new Set(),status:new Set(),region:new Set()}};
+const state={tab:'roster',open:null,f:{month:new Set(),course:new Set(),status:new Set(),region:new Set()}};
 let ev=[],byKey={},markers={},curPopup=null,rosterN=0;
 
 // ---------- 참가 명단: 이 기기의 브라우저에 저장 ----------
@@ -319,12 +310,10 @@ function regStatus(e){
 }
 function fmtDate(e){const d=pd(e.date);return{md:`${d.getMonth()+1}.${d.getDate()}`,wd:WD[d.getDay()],y:d.getFullYear(),full:`${d.getFullYear()}년 ${d.getMonth()+1}월 ${d.getDate()}일 (${WD[d.getDay()]})`}}
 
-function match(e,ignoreMonth){
+function match(e){
   const q=$('q').value.trim().toLowerCase(),f=state.f;
-  if(!ignoreMonth){
-    if(state.month==='up'&&dday(e)<0)return false;
-    if(state.month!=='up'&&state.month!=='all'&&e.date.slice(0,7)!==state.month)return false;
-  }
+  if(dday(e)<0)return false;
+  if(f.month.size&&!f.month.has(e.date.slice(0,7)))return false;
   if(f.region.size&&!f.region.has(e.region))return false;
   if(f.course.size&&!e.tags.some(t=>f.course.has(t)))return false;
   if(f.status.size&&!f.status.has(regStatus(e)?.[0]))return false;
@@ -520,22 +509,15 @@ function drawMarkers(list){
 function renderList(list){
   $('list').innerHTML=list.map(e=>{
     const f=fmtDate(e),u=urg(e),rs=regStatus(e);
-    return `<li class="${u==='past'?'past':''}"><button class="card${state.open===e.id?' on':''}" data-id="${esc(e.id)}"><span class="dd ${u==='hot'?'':u}"><b>${esc(ddTxt(e))}</b><span>${f.md}</span><small>${f.y!==today.getFullYear()?f.y+' ':''}${f.wd}요일</small></span><span><div class="nm">${esc(e.name)}</div><div class="vn">${esc(e.region)} · ${esc(e.venue)}</div><div class="tags">${e.tags.map(t=>`<span class="tag t-${t}">${t}</span>`).join('')}${rs&&u!=='past'?`<span class="st ${rs[0]}">${rs[1]}</span>`:''}</div></span></button></li>`;
+    return `<li class="${u==='past'?'past':''}"><button class="card${state.open===e.id?' on':''}" data-id="${esc(e.id)}"><span class="dd ${u==='hot'?'':u}"><span>${f.md}</span><small>${f.y!==today.getFullYear()?f.y+' ':''}${f.wd}요일</small></span><span><div class="nm">${esc(e.name)}</div><div class="tags"><span class="tag">${esc(e.region)}</span>${e.tags.map(t=>`<span class="tag t-${t}">${t}</span>`).join('')}${rs&&u!=='past'?`<span class="st ${rs[0]}">${rs[1]}</span>`:''}</div></span></button></li>`;
   }).join('')||'<li class="empty">조건에 맞는 대회가 없습니다.</li>';
 }
-function renderBars(){
-  const base=ev.filter(e=>match(e,true));
-  const ms=[...new Set(ev.map(e=>e.date.slice(0,7)))].sort();
-  const cnt=m=>base.filter(e=>e.date.startsWith(m)).length;
-  const max=Math.max(1,...ms.map(cnt));
-  $('bars').innerHTML=`<button data-m="up" aria-pressed="${state.month==='up'}" title="오늘 이후 전체"><small>${base.filter(e=>dday(e)>=0).length}</small><i style="height:100%"></i><em>예정</em></button>`+
-    ms.map(m=>{const c=cnt(m);return `<button data-m="${m}" aria-pressed="${state.month===m}" title="${m.slice(0,4)}년 ${+m.slice(5)}월 ${c}개"><small>${c||''}</small><i style="height:${c/max*100}%"></i><em>${+m.slice(5)}월</em></button>`}).join('');
-}
-const FGROUPS={course:()=>COURSES.map(c=>[c,c]),status:()=>STATUS,region:()=>[...new Set(ev.map(e=>e.region))].sort().map(r=>[r,r])};
+const monthLab=m=>(+m.slice(0,4)!==today.getFullYear()?m.slice(2,4)+'년 ':'')+(+m.slice(5))+'월';
+const FGROUPS={month:()=>[...new Set(ev.filter(e=>dday(e)>=0).map(e=>e.date.slice(0,7)))].sort().map(m=>[m,monthLab(m)]),course:()=>COURSES.map(c=>[c,c]),status:()=>STATUS,region:()=>[...new Set(ev.map(e=>e.region))].sort().map(r=>[r,r])};
 function renderFilters(){
   const f=state.f;
   for(const g in FGROUPS)$('f-'+g).innerHTML=FGROUPS[g]().map(([v,t])=>`<button data-g="${g}" data-v="${esc(v)}" aria-pressed="${f[g].has(v)}">${esc(t)}</button>`).join('');
-  const n=f.course.size+f.status.size+f.region.size;
+  const n=f.month.size+f.course.size+f.status.size+f.region.size;
   $('fbtn').innerHTML=`필터${n?` <b>${n}</b>`:''}`;
   const lab=(g,v)=>(FGROUPS[g]().find(x=>x[0]===v)||[,v])[1];
   $('active').innerHTML=Object.keys(FGROUPS).flatMap(g=>[...f[g]].map(v=>`<button data-g="${g}" data-v="${esc(v)}" aria-label="${esc(lab(g,v))} 필터 빼기">${esc(lab(g,v))} ✕</button>`)).join('');
@@ -543,7 +525,7 @@ function renderFilters(){
 function toggleFilter(g,v){const s=state.f[g];s.has(v)?s.delete(v):s.add(v);render()}
 function render(){
   const list=ev.filter(e=>match(e));
-  renderRoster();renderFilters();renderBars();renderList(list);drawMarkers(list);
+  renderRoster();renderFilters();renderList(list);drawMarkers(list);
   if(!$('side').classList.contains('open'))setSheet(false,false);
 }
 // 자동 점검용 (#selftest)
@@ -558,7 +540,10 @@ async function selftest(){
   out.push('all:'+cnt());
   $('fbtn').click();
   $('f-status').querySelector('[data-v=open]').click();out.push('status=open:'+cnt());
+  $('fclear').click();
+  const mb=$('f-month').querySelector('button');mb.click();out.push('month '+mb.textContent+':'+cnt()+' ok='+[...$('list').querySelectorAll('.card')].every(c=>ev.find(x=>x.id===c.dataset.id).date.startsWith(mb.dataset.v)));
   $('fclear').click();$('fbtn').click();
+  out.push('noBars:'+!$('bars')+' noDday:'+!/D-\d/.test($('list').textContent)+' noVenue:'+!$('list').querySelector('.vn'));
   if(mobile()){
     const sw=(y0,y1)=>{const el=$('toggle'),mk=y=>new Touch({identifier:1,target:el,clientX:200,clientY:y});
       el.dispatchEvent(new TouchEvent('touchstart',{touches:[mk(y0)],bubbles:true,cancelable:true}));
@@ -675,9 +660,8 @@ function init(data){
   $('fpanel').onclick=onChip;$('active').onclick=onChip;
   $('fbtn').onclick=()=>{const p=$('fpanel'),o=p.hidden;p.hidden=!o;$('fbtn').setAttribute('aria-expanded',o)};
   $('fclear').onclick=()=>{Object.values(state.f).forEach(s=>s.clear());render()};
-  $('bars').onclick=e=>{const b=e.target.closest('button');if(!b)return;state.month=state.month===b.dataset.m&&b.dataset.m!=='up'?'up':b.dataset.m;render()};
   $('q').oninput=render;
-  $('reset').onclick=()=>{state.month='up';Object.values(state.f).forEach(s=>s.clear());$('q').value='';render();map.setView([36.2,127.8],7)};
+  $('reset').onclick=()=>{Object.values(state.f).forEach(s=>s.clear());$('q').value='';render();map.setView([36.2,127.8],7)};
   initSwipe();
   $('list').onclick=e=>{const c=e.target.closest('.card');if(c)openEvent(ev.find(x=>x.id===c.dataset.id))};
   document.querySelector('.tabs').onclick=e=>{const b=e.target.closest('button[data-tab]');if(b)setTab(b.dataset.tab)};
