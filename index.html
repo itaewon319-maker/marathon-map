@@ -371,7 +371,16 @@ function customEvents(){
   Store.all().forEach(x=>{if(!ids.has(x.eid)&&x.ev&&x.ev.date&&!g[x.eid])g[x.eid]=mkCustom(x.eid,x.ev)});
   return Object.values(g);
 }
-let lastSig='';const customSig=()=>JSON.stringify(customEvents().map(e=>[e.id,e.name,e.date,e.courses,e.reg,e.url,e.venue]));
+let lastSig='';const customSig=()=>JSON.stringify([EvStore.all(),customEvents().map(e=>e.id)]);
+// 크롤링한 대회를 회원이 수정하면 같은 id로 events에 저장되고, 원본 위에 덮어써서 보여 줍니다(매일 크롤링해도 유지).
+let baseEv=[];
+function mergeEv(){
+  const o={};EvStore.all().forEach(x=>o[x.id]=x);
+  return baseEv.map(e=>{const x=o[e.id];if(!x)return e;
+    const hasLL=typeof x.lat==='number'&&typeof x.lng==='number',lat=hasLL?x.lat:e.lat,lng=hasLL?x.lng:e.lng;
+    const m={...e,name:x.name||e.name,date:x.date||e.date,start:x.start||'',region:x.region||e.region,venue:x.venue||'',addr:x.addr||'',courses:x.courses||'',reg:x.reg||'',url:/^https?:\/\//.test(x.url||'')?x.url:'',lat,lng,prec:hasLL?'':e.prec,edited:true};
+    m.key=lat!=null?lat.toFixed(4)+','+lng.toFixed(4):'x'+e.id;m.tags=courseTags(m);return m}).sort((a,b)=>a.date.localeCompare(b.date));
+}
 const allEv=()=>[...ev,...customEvents()].sort((a,b)=>a.date.localeCompare(b.date));
 const findEv=id=>ev.find(x=>x.id===id)||customEvents().find(x=>x.id===id);
 
@@ -535,7 +544,7 @@ function popupHTML(list){
   <dl>${rows.map(r=>`<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join('')}</dl>
   ${e.intro?`<div class="intro">${esc(e.intro)}</div>`:''}
   ${e.prec==='city'?'<div class="note">지도 위치는 시 단위 근사치입니다.</div>':''}
-  ${e.custom&&Auth.get()?`<div class="acts"><button type="button" class="evedit" data-edit="${esc(e.id)}">대회 수정</button>${e.by&&canDel(e)?`<button type="button" class="jcancel evdel" data-del="${esc(e.id)}" data-label="대회 삭제">대회 삭제</button>`:''}</div>`:''}<div class="acts">${e.url?`<a class="main" href="${esc(e.url)}" target="_blank" rel="noopener">대회 홈페이지</a>`:''}${dir?`<a href="${esc(dir)}" target="_blank" rel="noopener">길찾기</a>`:''}</div>${dday(e)>=0?joinHTML(e):''}</div>`;
+  ${Auth.get()?`<div class="acts"><button type="button" class="evedit" data-edit="${esc(e.id)}">대회 수정</button>${e.edited?`<button type="button" class="jcancel evrev" data-rev="${esc(e.id)}" data-label="원래 정보로">원래 정보로</button>`:''}${e.custom&&e.by&&canDel(e)?`<button type="button" class="jcancel evdel" data-del="${esc(e.id)}" data-label="대회 삭제">대회 삭제</button>`:''}</div>`:''}<div class="acts">${e.url?`<a class="main" href="${esc(e.url)}" target="_blank" rel="noopener">대회 홈페이지</a>`:''}${dir?`<a href="${esc(dir)}" target="_blank" rel="noopener">길찾기</a>`:''}</div>${dday(e)>=0?joinHTML(e):''}</div>`;
 }
 function groupsHTML(list,interactive){
   const g={},tag='span';list.forEach(x=>(g[x.course||'']??=[]).push(x));
@@ -700,7 +709,7 @@ function openAddEv(edit){
     const el=f.elements,set=(k,v)=>el[k].value=v||'';
     set('ename',edit.name);set('edate',edit.date);set('estart',startTxt(edit.start));set('evenue',edit.venue);set('eurl',edit.url);
     if([...el['eregion'].options].some(o=>o.value===edit.region))el['eregion'].value=edit.region;
-    const cs=String(edit.courses||'').split(',').map(x=>x.trim()).filter(Boolean),quick=['풀','하프','10K','5K'];
+    const cs=String(edit.courses||'').split(',').map(x=>x.trim().replace(/km$/i,'K')).map(x=>x.trim()).filter(Boolean),quick=['풀','하프','10K','5K'];
     $('ae-chips').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',cs.includes(b.dataset.c)));
     set('ecourses',cs.filter(c=>!quick.includes(c)).join(', '));
     const ds=[...String(edit.reg||'').matchAll(/(\d{4})년\s*(\d{1,2})월\s*(\d{1,2})일/g)].map(m=>`${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`);
@@ -775,6 +784,9 @@ function initAddEv(){
   // 등록한 사람만 대회를 지울 수 있어요 (한 번 더 눌러 확인)
   document.addEventListener('click',e=>{
     const eb=e.target.closest&&e.target.closest('.evedit');if(eb){const x=findEv(eb.dataset.edit);if(x)openAddEv(x);return}
+    const rb=e.target.closest&&e.target.closest('.evrev');
+    if(rb){if(!rb.dataset.arm){rb.dataset.arm='1';rb.textContent='한 번 더 누르면 되돌려요';return}
+      const id=rb.dataset.rev;EvStore.remove(id);map.closePopup();render();const x=findEv(id);if(x)openEvent(x);alertBar('원래 대회 정보로 되돌렸어요.');return}
     const b=e.target.closest&&e.target.closest('.evdel');if(!b)return;
     if(!b.dataset.arm){b.dataset.arm='1';b.textContent='한 번 더 누르면 삭제돼요';return}
     const id=b.dataset.del;EvStore.remove(id);Store.all().filter(x=>x.eid===id).forEach(x=>Store.remove(x.id));
@@ -841,6 +853,7 @@ function initPicker(){
 }
 function toggleFilter(g,v){const s=state.f[g];s.has(v)?s.delete(v):s.add(v);render()}
 function render(){
+  ev=mergeEv();
   const list=allEv().filter(e=>match(e));
   lastSig=customSig();renderRoster();renderFilters();renderList(list);drawMarkers(list);
   if(!$('side').classList.contains('open'))setSheet(false,false);
@@ -937,6 +950,16 @@ async function selftest(){
     const det2=mobile()?$('detail'):curPopup.getElement();let db=det2.querySelector('.evdel');db.click();out.push('delArmed:'+db.textContent);db.click();await wait(100);
     out.push('addEvGone:'+!$('list').querySelector(`.card[data-id="${ce.id}"]`)+' events='+EvStore.all().length+' entries='+Store.all().filter(x=>x.eid===ce.id).length);
     localStorage.removeItem(EvStore.k);
+    // 크롤링 대회 수정
+    const cr=ev.find(x=>dday(x)>=7&&x.lat!=null),crName=cr.name,crReg=cr.reg;openEvent(cr);await wait(300);
+    let dc=mobile()?$('detail'):curPopup.getElement();dc.querySelector('.evedit').click();
+    out.push('crawlEditOpen: '+(af.elements['ename'].value===crName)+' reg='+af.elements['ereg1'].value+'~'+af.elements['ereg2'].value+' chips='+[...$('ae-chips').querySelectorAll('[aria-pressed=true]')].map(b=>b.dataset.c)+' etc='+af.elements['ecourses'].value);
+    af.elements['ename'].value=crName+' (수정)';af.elements['eurl'].value='https://example.org';af.requestSubmit();await wait(300);
+    dc=mobile()?$('detail'):curPopup.getElement();
+    out.push('crawlEdited: list='+!!$('list').querySelector(`.card[data-id="${cr.id}"]`)+' listName='+($('list').querySelector(`.card[data-id="${cr.id}"] .nm`)||{}).textContent+' detail='+dc.querySelector('h3').textContent+' home='+(dc.querySelector('a.main')||{}).href+' marker='+!!markers[findEv(cr.id).key]+' dup='+allEv().filter(x=>x.id===cr.id).length+' regSame='+(findEv(cr.id).reg.replace(/\s/g,'')===crReg.replace(/\s/g,'')));
+    let rv=dc.querySelector('.evrev');rv.click();rv.click();await wait(200);
+    out.push('crawlReverted: name='+(findEv(cr.id).name===crName)+' edited='+!!findEv(cr.id).edited+' overrides='+EvStore.all().length);
+    localStorage.removeItem(EvStore.k);
     $('me').querySelector('[data-logout]').click();out.push('loggedOut:'+$('me').textContent);
     out.push('noPwField:'+!$('login').querySelector('[name=pw]'));
     localStorage.removeItem(Store.k);localStorage.removeItem('mm_accounts');
@@ -1031,7 +1054,7 @@ function initSwipe(){
 }
 
 function init(data){
-  ev=data.map(e=>({...e,key:e.lat!=null?e.lat.toFixed(4)+','+e.lng.toFixed(4):'x'+e.id,tags:courseTags(e)})).sort((a,b)=>a.date.localeCompare(b.date));
+  ev=baseEv=data.map(e=>({...e,key:e.lat!=null?e.lat.toFixed(4)+','+e.lng.toFixed(4):'x'+e.id,tags:courseTags(e)})).sort((a,b)=>a.date.localeCompare(b.date));
   const onChip=e=>{const b=e.target.closest('button[data-g]');if(b)toggleFilter(b.dataset.g,b.dataset.v)};
   $('fpanel').onclick=onChip;$('active').onclick=onChip;
   initPicker();initAddEv();
