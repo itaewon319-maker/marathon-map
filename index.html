@@ -160,6 +160,16 @@ button{cursor:pointer}
 .adl .two.rng{grid-template-columns:1fr 1fr}
 .adl input,.adl select{min-height:38px;font-size:15px;padding:0 8px}
 .evdel{margin-top:2px}
+.psrch{display:flex;gap:6px}.psrch input{flex:1}
+#ae-find{min-height:38px;padding:0 12px;font-size:13px;font-weight:700;flex:none}
+.plist{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:10px;max-height:190px;overflow-y:auto;background:var(--card)}
+.plist[hidden]{display:none}
+.plist li{padding:8px 10px;border-top:1px solid var(--line);cursor:pointer;font-size:13px;line-height:1.35}
+.plist li:first-child{border-top:0}
+.plist li:hover,.plist li:focus-visible{background:var(--card2)}
+.plist small{display:block;color:var(--mute);font-size:11px}
+.plist .none{cursor:default;color:var(--mute)}
+.paddr{font-size:12px;color:var(--ok)}.paddr:empty{display:none}
 .t-my{background:#ff5a1f33;color:#ffb08f}
 #toast{position:fixed;left:50%;top:16px;transform:translateX(-50%);z-index:4000;background:#2b1a14;color:#ffb08f;border:1px solid #ff5a1f88;border-radius:10px;padding:10px 14px;font-size:13px;max-width:90vw}
 #toast[hidden]{display:none}
@@ -328,7 +338,7 @@ button{cursor:pointer}
 <div class="two"><label>날짜<input name="edate" type="date"></label><label>출발 시간<input name="estart" type="time"></label></div>
 <dl class="adl">
 <dt>종목</dt><dd><div class="chips" id="ae-chips"></div><input name="ecourses" maxlength="40" placeholder="그 밖의 종목 (예: 32K, 50K)" aria-label="그 밖의 종목"></dd>
-<dt>장소</dt><dd class="two"><select name="eregion" aria-label="지역"></select><input name="evenue" maxlength="40" placeholder="장소명" aria-label="장소"></dd>
+<dt>장소</dt><dd><div class="psrch"><input name="evenue" maxlength="40" placeholder="장소 검색 (예: 상암 월드컵공원)" aria-label="장소" autocomplete="off"><button type="button" id="ae-find">검색</button></div><ul class="plist" id="ae-plist" hidden></ul><div class="paddr" id="ae-addr"></div><select name="eregion" aria-label="지역"></select></dd>
 <dt>접수</dt><dd class="two rng"><input name="ereg1" type="date" aria-label="접수 시작일"><input name="ereg2" type="date" aria-label="접수 마감일"></dd>
 <dt>홈페이지</dt><dd><input name="eurl" type="url" maxlength="300" placeholder="https://" aria-label="대회 홈페이지"></dd>
 </dl>
@@ -353,7 +363,7 @@ const STATUS=[['open','접수 중'],['soon','접수 예정'],['closed','접수 �
 const state={tab:'roster',open:null,f:{year:new Set(),month:new Set(),course:new Set(),region:new Set()}};
 let ev=[],byKey={},markers={},curPopup=null,rosterN=0;
 // 회원이 직접 등록한 대회(크롤링 목록에 없는 대회)는 참가 등록 정보에서 만들어 보여 줍니다.
-const mkCustom=(id,v)=>({id,name:v.name,date:v.date,start:v.start||'',region:v.region||'기타',venue:v.venue||'',courses:v.courses||'',host:'',reg:v.reg||'',url:/^https?:\/\//.test(v.url||'')?v.url:'',intro:'',lat:null,key:'x'+id,tags:courseTags({courses:v.courses||'',name:v.name}),custom:true,by:v.by||''});
+const mkCustom=(id,v)=>({id,name:v.name,date:v.date,start:v.start||'',region:v.region||'기타',venue:v.venue||'',courses:v.courses||'',host:'',reg:v.reg||'',url:/^https?:\/\//.test(v.url||'')?v.url:'',addr:v.addr||'',intro:'',lat:typeof v.lat==='number'?v.lat:null,lng:typeof v.lng==='number'?v.lng:null,key:typeof v.lat==='number'?v.lat.toFixed(4)+','+v.lng.toFixed(4):'x'+id,tags:courseTags({courses:v.courses||'',name:v.name}),custom:true,by:v.by||''});
 function customEvents(){
   const ids=new Set(ev.map(e=>e.id)),g={};
   EvStore.all().forEach(v=>{if(!ids.has(v.id)&&v.date)g[v.id]=mkCustom(v.id,v)});
@@ -374,6 +384,8 @@ const FIREBASE_CONFIG={
   messagingSenderId:"292915354478",
   appId:"1:292915354478:web:d4cedeb56c5050beaf7f7f"};
 let cloud=null;
+// 카카오 JavaScript 키(선택). 넣으면 장소 검색을 카카오맵으로 합니다. 비어 있으면 OpenStreetMap 검색을 씁니다.
+const KAKAO_JS_KEY='';
 const docId=x=>`${x.eid}_${x.team}_${x.name}`.replace(/[\/]/g,'-');
 const cleanEntry=x=>({eid:String(x.eid),name:String(x.name),team:String(x.team||''),course:String(x.course||''),ts:Number(x.ts)||Date.now(),
   ev:{id:String(x.ev&&x.ev.id||x.eid),name:String(x.ev&&x.ev.name||''),date:String(x.ev&&x.ev.date||''),start:String(x.ev&&x.ev.start||''),region:String(x.ev&&x.ev.region||''),venue:String(x.ev&&x.ev.venue||'')}});
@@ -515,13 +527,13 @@ function popupHTML(list){
     return `<div class="pp"><h3>${esc(list[0].venue)}</h3><div class="when">이 장소의 대회 ${list.length}개</div><ul class="multi-list">${list.map(e=>{const f=fmtDate(e);return `<li data-id="${esc(e.id)}"><span class="t">${esc(e.name)}</span><br><small>${f.md} (${f.wd}) · ${esc(ddTxt(e))} · ${esc(e.courses)}</small></li>`}).join('')}</ul></div>`;
   }
   const e=list[0],f=fmtDate(e),rs=regStatus(e);
-  const rows=[['종목',e.courses],['장소',`${e.region} ${e.venue}`],['접수',e.reg]].filter(r=>r[1]);
-  const dir=e.lat!=null?`https://map.kakao.com/link/to/${encodeURIComponent(e.venue)},${e.lat},${e.lng}`:'';
+  const rows=[['종목',e.courses],['장소',e.addr?`${e.venue||''}${e.venue?' · ':''}${e.addr}`:`${e.region} ${e.venue}`],['접수',e.reg]].filter(r=>r[1]);
+  const dir=e.lat!=null?`https://map.kakao.com/link/to/${encodeURIComponent(e.venue||e.name)},${e.lat},${e.lng}`:e.venue?`https://map.kakao.com/link/search/${encodeURIComponent(e.venue)}`:'';
   return `<div class="pp"><h3>${esc(e.name)}</h3><div class="when">${esc(f.full)}${e.start?' '+esc(e.start)+' 출발':''} · ${esc(ddTxt(e))}</div>
   <div class="tags">${e.tags.map(t=>`<span class="tag t-${t}">${t}</span>`).join('')}${rs?`<span class="st ${rs[0]}">${rs[1]}</span>`:''}</div>
   <dl>${rows.map(r=>`<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join('')}</dl>
   ${e.intro?`<div class="intro">${esc(e.intro)}</div>`:''}
-  ${e.prec==='city'?'<div class="note">지도 위치는 시 단위 근사치입니다.</div>':''}${e.custom?`<div class="note">회원이 직접 등록한 대회예요${e.by?' · 등록: '+esc(e.by):''}</div>`:''}
+  ${e.prec==='city'?'<div class="note">지도 위치는 시 단위 근사치입니다.</div>':''}
   ${e.custom&&e.by&&canDel(e)?`<div class="acts"><button type="button" class="jcancel evdel" data-del="${esc(e.id)}" data-label="대회 삭제">대회 삭제</button></div>`:''}<div class="acts">${e.url?`<a class="main" href="${esc(e.url)}" target="_blank" rel="noopener">대회 홈페이지</a>`:''}${dir?`<a href="${esc(dir)}" target="_blank" rel="noopener">길찾기</a>`:''}</div>${dday(e)>=0?joinHTML(e):''}</div>`;
 }
 function groupsHTML(list,interactive){
@@ -534,8 +546,7 @@ function joinHTML(e){
   if(!u)return head+`<button type="button" class="jlogin">로그인하고 참가 등록</button></div>`;
   const mine=myEntry(e.id),sel=mine?mine.course:opts[0],custom=mine&&mine.course&&!opts.includes(mine.course)?mine.course:'';
   return head+(mine?`<div class="jdone"><span>✓ <b>${esc(mine.course||'')}</b> 참가 등록됨</span>${cancelBtn(e.id)}</div>`:'')+
-  `<form class="jform"><div class="jme"><b>${esc(u.team)} · ${esc(u.name)}</b> 님${mine?' · 종목을 바꾸려면 다시 고르세요':'으로 등록합니다'}</div>
-  ${opts.length?`<div class="chips">${opts.map(c=>`<button type="button" data-c="${esc(c)}" aria-pressed="${c===sel&&!custom}">${esc(c)}</button>`).join('')}</div>`:''}
+  `<form class="jform">  ${opts.length?`<div class="chips">${opts.map(c=>`<button type="button" data-c="${esc(c)}" aria-pressed="${c===sel&&!custom}">${esc(c)}</button>`).join('')}</div>`:''}
   <input name="course" placeholder="${opts.length?'다른 종목이면 직접 입력 (선택)':'종목 (예: 하프)'}" maxlength="12" aria-label="종목 직접 입력" value="${esc(custom)}">
   <button type="submit">${mine?'종목 변경':'참가 등록'}</button><div class="jmsg" aria-live="polite"></div></form></div>`;
 }
@@ -677,7 +688,7 @@ function initLogin(){
 // ---------- 대회 직접 등록 ----------
 function openAddEv(){
   if(!Auth.get())return openLogin();
-  const f=$('addev').querySelector('form');f.reset();f.querySelector('.lerr').textContent='';
+  const f=$('addev').querySelector('form');f.reset();f.querySelector('.lerr').textContent='';f._place=null;$('ae-addr').textContent='';$('ae-plist').hidden=true;
   const regs=[...new Set([...ev.map(e=>e.region),'기타'])].filter(Boolean).sort((a,b)=>a==='기타'?1:b==='기타'?-1:a.localeCompare(b));
   f.elements['eregion'].innerHTML=regs.map(r=>`<option${r==='서울'?' selected':''}>${esc(r)}</option>`).join('');
   f.elements['edate'].min=ymdOf(today);
@@ -687,9 +698,39 @@ function openAddEv(){
 const ymdOf=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 const korDate=s=>{const[y,m,d]=s.split('-').map(Number);return `${y}년 ${m}월 ${d}일`};
 const canDel=e=>{const u=Auth.get();return !!u&&e.by===`${u.team} ${u.name}`};
+// ---------- 장소 검색 ----------
+const REG_MAP=[['서울','서울'],['부산','부산'],['대구','대구'],['인천','인천'],['광주','광주'],['대전','대전'],['울산','울산'],['세종','세종'],['경기','경기'],['강원','강원'],['충청북','충북'],['충북','충북'],['충청남','충남'],['충남','충남'],['전북','전북'],['전라북','전북'],['전라남','전남'],['전남','전남'],['경상북','경북'],['경북','경북'],['경상남','경남'],['경남','경남'],['제주','제주']];
+const regionOf=a=>{const t=String(a||'').split(/[\s,]+/);for(const w of t)for(const[k,v]of REG_MAP)if(w.startsWith(k))return v;return''};
+let kakaoP=null;
+function kakaoPlaces(){
+  if(!KAKAO_JS_KEY)return Promise.reject('nokey');
+  return kakaoP||(kakaoP=loadJS(`https://dapi.kakao.com/v2/maps/sdk.js?appkey=${KAKAO_JS_KEY}&libraries=services&autoload=false`).then(()=>new Promise(ok=>kakao.maps.load(()=>ok(new kakao.maps.services.Places())))));
+}
+async function searchPlace(q){
+  try{
+    const ps=await kakaoPlaces();
+    return await new Promise(ok=>ps.keywordSearch(q,(d,st)=>ok(st===kakao.maps.services.Status.OK?d.slice(0,8).map(x=>({name:x.place_name,addr:x.road_address_name||x.address_name,lat:+x.y,lng:+x.x})):[])));
+  }catch(e){if(e!=='nokey')console.error(e)}
+  const r=await fetch('https://nominatim.openstreetmap.org/search?'+new URLSearchParams({q,format:'jsonv2',countrycodes:'kr',limit:'8','accept-language':'ko'}));
+  return (await r.json()).map(x=>{const p=x.display_name.split(', ');return{name:x.name||p[0],addr:p.slice(x.name?1:0).filter(s=>s!=='대한민국'&&!/^\d{5}$/.test(s)).reverse().join(' '),lat:+x.lat,lng:+x.lon}});
+}
 function initAddEv(){
   const box=$('addev'),f=box.querySelector('form'),err=f.querySelector('.lerr');
   $('addbtn').onclick=openAddEv;
+  const pl=$('ae-plist'),vin=f.elements['evenue'];let found=[];
+  const clearPick=()=>{f._place=null;$('ae-addr').textContent=''};
+  const doFind=async()=>{
+    const q=vin.value.trim();if(!q)return;
+    pl.hidden=false;pl.innerHTML='<li class="none">찾는 중…</li>';
+    try{found=await searchPlace(q)}catch(e){console.error(e);found=[]}
+    pl.innerHTML=found.length?found.map((x,i)=>`<li tabindex="0" data-i="${i}"><b>${esc(x.name)}</b><small>${esc(x.addr)}</small></li>`).join(''):'<li class="none">찾지 못했어요. 장소 이름만 적어 두어도 돼요.</li>';
+  };
+  $('ae-find').onclick=doFind;
+  vin.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();doFind()}});
+  vin.addEventListener('input',clearPick);
+  const pick=li=>{const x=found[+li.dataset.i];if(!x)return;f._place=x;vin.value=x.name.slice(0,40);$('ae-addr').textContent='📍 '+x.addr;pl.hidden=true;const r=regionOf(x.addr);if(r&&[...f.elements['eregion'].options].some(o=>o.value===r))f.elements['eregion'].value=r};
+  pl.onclick=e=>{const li=e.target.closest('li[data-i]');if(li)pick(li)};
+  pl.onkeydown=e=>{const li=e.target.closest('li[data-i]');if(li&&e.key==='Enter')pick(li)};
   f.querySelector('.lskip').onclick=()=>box.hidden=true;
   box.onclick=e=>{if(e.target===box)box.hidden=true};
   $('ae-chips').onclick=e=>{const b=e.target.closest('button');if(b)b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true')};
@@ -710,7 +751,7 @@ function initAddEv(){
     const courses=[...[...$('ae-chips').querySelectorAll('[aria-pressed=true]')].map(b=>b.dataset.c),...v('ecourses').split(/[,，\/]/).map(x=>x.trim()).filter(Boolean)].join(', ');
     const reg=r1&&r2?`${korDate(r1)} ~ ${korDate(r2)}`:r1?`${korDate(r1)}부터`:r2?`${korDate(r2)}까지`:'';
     const id='c'+Date.now().toString(36);
-    EvStore.add({id,name,date,start:v('estart'),region:f.elements['eregion'].value,venue:v('evenue'),courses,reg,url,by:`${u.team} ${u.name}`,ts:Date.now()});
+    EvStore.add({id,name,date,start:v('estart'),region:f.elements['eregion'].value,venue:v('evenue'),...(f._place?{addr:f._place.addr.slice(0,100),lat:f._place.lat,lng:f._place.lng}:{}),courses,reg,url,by:`${u.team} ${u.name}`,ts:Date.now()});
     box.hidden=true;render();
     const x=findEv(id);if(x)openEvent(x);
     alertBar(`'${name}' 대회를 등록했어요. 아래에서 참가 등록하세요.`);
@@ -748,7 +789,7 @@ function drawMarkers(list){
 function renderList(list){
   $('list').innerHTML=list.map(e=>{
     const f=fmtDate(e),u=urg(e),rs=regStatus(e);
-    return `<li class="${u==='past'?'past':''}"><button class="card${state.open===e.id?' on':''}" data-id="${esc(e.id)}"><span class="dd ${u==='hot'?'':u}"><span>${f.md}</span><small>${f.wd}요일</small></span><span><div class="nm">${esc(e.name)}</div><div class="tags"><span class="tag">${esc(e.region)}</span>${e.custom?'<span class="tag t-my">직접 등록</span>':''}${e.tags.map(t=>`<span class="tag t-${t}">${t}</span>`).join('')}${rs&&u!=='past'?`<span class="st ${rs[0]}">${rs[1]}</span>`:''}</div></span></button></li>`;
+    return `<li class="${u==='past'?'past':''}"><button class="card${state.open===e.id?' on':''}" data-id="${esc(e.id)}"><span class="dd ${u==='hot'?'':u}"><span>${f.md}</span><small>${f.wd}요일</small></span><span><div class="nm">${esc(e.name)}</div><div class="tags"><span class="tag">${esc(e.region)}</span>${e.tags.map(t=>`<span class="tag t-${t}">${t}</span>`).join('')}${rs&&u!=='past'?`<span class="st ${rs[0]}">${rs[1]}</span>`:''}</div></span></button></li>`;
   }).join('')||'<li class="empty">조건에 맞는 대회가 없습니다.</li>';
 }
 const monthLab=m=>(+m.slice(0,4)!==today.getFullYear()?m.slice(2,4)+'년 ':'')+(+m.slice(5))+'월';
@@ -832,7 +873,7 @@ async function selftest(){
     lf.requestSubmit();await wait(100);out.push('noTeamErr:'+lf.querySelector('.lerr').textContent);
     lf.querySelector('[data-t=살방]').click();lf.elements['uname'].value='테스트';lf.requestSubmit();await wait(100);
     out.push('loggedIn:'+$('login').hidden+' me='+$('me').textContent);
-    j=root.querySelector('.join');out.push('formNow:'+!!j.querySelector('form')+' who='+j.querySelector('.jme').textContent);
+    j=root.querySelector('.join');out.push('formNow:'+!!j.querySelector('form')+' noWho='+!j.querySelector('.jme'));
     const ch=j.querySelectorAll('.chips button');if(ch[1])ch[1].click();
     j.querySelector('form').requestSubmit();
     j=root.querySelector('.join');
@@ -855,13 +896,17 @@ async function selftest(){
     // 대회 직접 등록
     setTab('events');$('addbtn').click();
     const af=$('addev').querySelector('form'),d7=new Date(today);d7.setDate(d7.getDate()+20);const d1=new Date(today);d1.setDate(d1.getDate()-1);
-    af.elements['ename'].value='점검 동네런';af.elements['edate'].value=ymdOf(d7);af.elements['estart'].value='07:30';af.elements['evenue'].value='한강공원';
+    af.elements['ename'].value='점검 동네런';af.elements['edate'].value=ymdOf(d7);af.elements['estart'].value='07:30';const of=window.fetch;window.fetch=(u,...a)=>/nominatim/.test(u)?Promise.resolve({json:()=>Promise.resolve([{name:'여의도한강공원',display_name:'여의도한강공원, 여의동로, 여의도동, 영등포구, 서울특별시, 07337, 대한민국',lat:'37.5284',lon:'126.9327'}])}):of(u,...a);
+    af.elements['eregion'].value='기타';af.elements['evenue'].value='여의도';$('ae-find').click();await wait(100);
+    const li=$('ae-plist').querySelector('li[data-i]');out.push('placeList:'+(li?li.textContent:'none'));li&&li.click();window.fetch=of;
+    out.push('placePicked:'+af.elements['evenue'].value+' addr='+$('ae-addr').textContent+' region='+af.elements['eregion'].value);
     $('ae-chips').querySelector('[data-c=하프]').click();$('ae-chips').querySelector('[data-c="10K"]').click();af.elements['ecourses'].value='3K';
     af.elements['ereg1'].value=ymdOf(d1);af.elements['ereg2'].value=ymdOf(d7);af.elements['eurl'].value='example.com/run';
     af.requestSubmit();await wait(300);
     const ce=EvStore.all().find(x=>x.name==='점검 동네런');
     const det=mobile()?$('detail'):curPopup&&curPopup.getElement();
-    out.push('addEv: modalClosed='+$('addev').hidden+' saved='+(ce?ce.courses+'|'+ce.reg+'|'+ce.url+'|'+ce.by:'none')+' entries='+Store.all().length+' card='+!!$('list').querySelector(`.card[data-id="${ce&&ce.id}"] .t-my`));
+    out.push('addEv: modalClosed='+$('addev').hidden+' saved='+(ce?ce.courses+'|'+ce.reg+'|'+ce.url+'|'+ce.by:'none')+' entries='+Store.all().length+' card='+!!$('list').querySelector(`.card[data-id="${ce&&ce.id}"]`));
+    out.push('addEvPlace: '+ce.addr+' '+ce.lat+','+ce.lng+' marker='+!!markers[ce.lat.toFixed(4)+','+ce.lng.toFixed(4)]+' dir='+!!det.querySelector('a[href*="link/to"]')+' text='+[...det.querySelectorAll('dd')].map(x=>x.textContent).join('|')+' noNote='+!det.textContent.includes('회원이 직접'));
     out.push('addEvDetail: rows='+[...det.querySelectorAll('dt')].map(x=>x.textContent).join('/')+' status='+(det.querySelector('.st')||{}).textContent+' home='+!!det.querySelector('a.main')+' chips='+[...det.querySelectorAll('.join .chips button')].map(b=>b.textContent).join(',')+' del='+!!det.querySelector('.evdel'));
     det.querySelector('.join form').requestSubmit();await wait(100);
     out.push('addEvJoin:'+Store.all().filter(x=>x.eid===ce.id).map(x=>x.name+'/'+x.course).join(',')+' roster='+$('roster').textContent.includes('점검 동네런'));
