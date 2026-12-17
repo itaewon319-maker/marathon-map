@@ -275,7 +275,7 @@ button{cursor:pointer}
 <div class="fwrap">
 <div id="fpanel" hidden>
 <div class="fhead"><span>여러 개 선택할 수 있어요</span><button id="fclear">선택 해제</button></div>
-<h2>날짜 · 지역</h2><div class="pickrow" id="pickrow"></div>
+<div class="pickrow" id="pickrow"></div>
 <h2>종목</h2><div class="chips" id="f-course"></div>
 </div>
 <div class="active" id="active"></div>
@@ -557,7 +557,7 @@ function drawMarkers(list){
 function renderList(list){
   $('list').innerHTML=list.map(e=>{
     const f=fmtDate(e),u=urg(e),rs=regStatus(e);
-    return `<li class="${u==='past'?'past':''}"><button class="card${state.open===e.id?' on':''}" data-id="${esc(e.id)}"><span class="dd ${u==='hot'?'':u}"><span>${f.md}</span><small>${f.y!==today.getFullYear()?f.y+' ':''}${f.wd}요일</small></span><span><div class="nm">${esc(e.name)}</div><div class="tags"><span class="tag">${esc(e.region)}</span>${e.tags.map(t=>`<span class="tag t-${t}">${t}</span>`).join('')}${rs&&u!=='past'?`<span class="st ${rs[0]}">${rs[1]}</span>`:''}</div></span></button></li>`;
+    return `<li class="${u==='past'?'past':''}"><button class="card${state.open===e.id?' on':''}" data-id="${esc(e.id)}"><span class="dd ${u==='hot'?'':u}"><span>${f.md}</span><small>${f.wd}요일</small></span><span><div class="nm">${esc(e.name)}</div><div class="tags"><span class="tag">${esc(e.region)}</span>${e.tags.map(t=>`<span class="tag t-${t}">${t}</span>`).join('')}${rs&&u!=='past'?`<span class="st ${rs[0]}">${rs[1]}</span>`:''}</div></span></button></li>`;
   }).join('')||'<li class="empty">조건에 맞는 대회가 없습니다.</li>';
 }
 const monthLab=m=>(+m.slice(0,4)!==today.getFullYear()?m.slice(2,4)+'년 ':'')+(+m.slice(5))+'월';
