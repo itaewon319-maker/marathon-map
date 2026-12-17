@@ -143,6 +143,8 @@ button{cursor:pointer}
 .bd .hbtns{display:flex;gap:6px;flex:none}
 .bd [data-pdf]{background:#ff5a1f;border-color:#ff5a1f;font-weight:700}
 .bd [data-pdf]:disabled{opacity:.6}
+#toast{position:fixed;left:50%;top:16px;transform:translateX(-50%);z-index:4000;background:#2b1a14;color:#ffb08f;border:1px solid #ff5a1f88;border-radius:10px;padding:10px 14px;font-size:13px;max-width:90vw}
+#toast[hidden]{display:none}
 #pdfwork{position:fixed;left:-10000px;top:0;width:820px}
 #pdfwork .bd{border-radius:0;box-shadow:none}
 .bd table{width:100%;border-collapse:collapse;background:#fff}
@@ -320,17 +322,61 @@ const STATUS=[['open','접수 중'],['soon','접수 예정'],['closed','접수 �
 const state={tab:'roster',open:null,f:{year:new Set(),month:new Set(),course:new Set(),region:new Set()}};
 let ev=[],byKey={},markers={},curPopup=null,rosterN=0;
 
-// ---------- 참가 명단: 이 기기의 브라우저에 저장 ----------
-const Store={k:'mm_entries_v1',
-  all(){try{return JSON.parse(localStorage.getItem(this.k))||[]}catch(_){return[]}},
+// ---------- 참가 명단 저장소 ----------
+// Firebase 설정을 넣으면 모든 회원이 같은 명단을 봅니다(Firestore). 비어 있으면 이 기기의 브라우저에만 저장합니다.
+const FIREBASE_CONFIG=null;
+let cloud=null;
+const docId=x=>`${x.eid}_${x.team}_${x.name}`.replace(/[\/]/g,'-');
+const cleanEntry=x=>({eid:String(x.eid),name:String(x.name),team:String(x.team||''),course:String(x.course||''),ts:Number(x.ts)||Date.now(),
+  ev:{id:String(x.ev&&x.ev.id||x.eid),name:String(x.ev&&x.ev.name||''),date:String(x.ev&&x.ev.date||''),start:String(x.ev&&x.ev.start||''),region:String(x.ev&&x.ev.region||''),venue:String(x.ev&&x.ev.venue||'')}});
+const Store={k:'mm_entries_v1',cache:[],
+  local(){try{return JSON.parse(localStorage.getItem(this.k))||[]}catch(_){return[]}},
+  all(){return cloud?this.cache:this.local()},
   save(a){localStorage.setItem(this.k,JSON.stringify(a))},
-  add(x){const a=this.all().filter(y=>!(y.eid===x.eid&&y.name===x.name&&y.team===x.team));a.push(x);this.save(a)},
-  remove(id){this.save(this.all().filter(x=>x.id!==id))}};
+  add(x){
+    if(cloud){const id=docId(x),c=cleanEntry(x);this.cache=[...this.cache.filter(y=>y.id!==id),{id,...c}];
+      cloud.f.setDoc(cloud.f.doc(cloud.db,'entries',id),c).catch(cloudFail);return}
+    const a=this.local().filter(y=>!(y.eid===x.eid&&y.name===x.name&&y.team===x.team));a.push(x);this.save(a)},
+  remove(id){
+    if(cloud){this.cache=this.cache.filter(y=>y.id!==id);cloud.f.deleteDoc(cloud.f.doc(cloud.db,'entries',id)).catch(cloudFail);return}
+    this.save(this.local().filter(x=>x.id!==id))}};
+function cloudFail(e){console.error(e);alertBar('저장하지 못했어요. 인터넷 연결을 확인해 주세요.')}
+function alertBar(msg){let b=$('toast');if(!b){b=document.createElement('div');b.id='toast';document.body.appendChild(b)}b.textContent=msg;b.hidden=false;clearTimeout(b._t);b._t=setTimeout(()=>b.hidden=true,4000)}
+async function initCloud(){
+  if(!FIREBASE_CONFIG)return;
+  try{
+    const V='10.12.2';
+    const [{initializeApp},f]=await Promise.all([import(`https://www.gstatic.com/firebasejs/${V}/firebase-app.js`),import(`https://www.gstatic.com/firebasejs/${V}/firebase-firestore.js`)]);
+    const db=f.getFirestore(initializeApp(FIREBASE_CONFIG));
+    cloud={db,f};
+    let first=true;
+    f.onSnapshot(f.collection(db,'entries'),snap=>{
+      Store.cache=snap.docs.map(d=>({id:d.id,...d.data()}));
+      renderRoster();
+      // 입력 중인 등록 칸은 건드리지 않음
+      document.querySelectorAll('.join').forEach(j=>{if(j.contains(document.activeElement))return;const e=ev.find(x=>x.id===j.dataset.id);if(e)redrawJoin(j,e)});
+      if(!$('side').classList.contains('open'))setSheet(false,false);
+      if(first){first=false;migrateLocal()}
+    },err=>{console.error(err);alertBar('명단을 불러오지 못했어요.')});
+  }catch(e){console.error('Firebase 연결 실패, 이 기기 저장으로 동작',e);cloud=null}
+}
+// 클라우드 연결 전 이 기기에 저장해 둔 등록을 한 번 올립니다.
+function migrateLocal(){
+  if(localStorage.getItem('mm_migrated'))return;
+  Store.local().filter(x=>x.eid&&x.name&&x.ev&&x.ev.date&&dday(x.ev)>=0).forEach(x=>{if(!Store.cache.some(y=>y.id===docId(x)))Store.add(x)});
+  localStorage.setItem('mm_migrated','1');
+}
 const TEAMS=['옥수수','살방','꼬비단'];
 const tmc=t=>{const i=TEAMS.indexOf(t);return i<0?'':' tm'+i};
 const Auth={get(){try{return JSON.parse(localStorage.getItem('mm_user'))}catch(_){return null}},
   set(u){u?localStorage.setItem('mm_user',JSON.stringify(u)):localStorage.removeItem('mm_user')}};
 const isMine=x=>{const u=Auth.get();return !!u&&x.name===u.name&&x.team===u.team};
+// 클라우드 계정용: 느린 해시(PBKDF2)로 저장
+async function hashPw2(t,n,pw){
+  const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveBits']);
+  const b=await crypto.subtle.deriveBits({name:'PBKDF2',salt:new TextEncoder().encode('marathon-map|'+t+'|'+n),iterations:150000,hash:'SHA-256'},k,256);
+  return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+}
 async function hashPw(t,n,pw){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t+'|'+n+'|'+pw));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
 const startTxt=s=>{s=String(s||'').trim();if(/^\d{1,2}:\d{2}$/.test(s))return s.padStart(5,'0');if(/^\d{1,2}$/.test(s))return s.padStart(2,'0')+':00';return''};
 const courseOpts=e=>[...new Set(String(e.courses||'').split(',').map(x=>x.trim().replace(/km$/i,'K')).filter(x=>x&&x.length<=8))];
@@ -492,7 +538,7 @@ function renderRoster(){
   const rows=rosterData();rosterN=rows.reduce((s,r)=>s+r.list.length,0);
   $('rcount').textContent=rosterN?' '+rosterN:'';
   if(!rows.length){$('roster').innerHTML=`<div class="rempty">아직 등록된 참가자가 없어요.<br><b>대회보기</b>에서 대회를 고른 뒤<br><b>참가 등록</b>을 눌러 주세요.<br><button data-go="events">대회보기로 가기</button></div>`;return}
-  $('roster').innerHTML=boardHTML(rows,true)+`<div class="rhint">대회 이름을 누르면 지도에서 열려요. 명단은 이 기기의 브라우저에 저장됩니다.</div>`;
+  $('roster').innerHTML=boardHTML(rows,true)+`<div class="rhint">대회 이름을 누르면 지도에서 열려요. ${cloud?'모든 회원이 같은 명단을 봅니다.':'명단은 이 기기의 브라우저에 저장됩니다.'}</div>`;
 }
 function openBoard(){
   const rows=rosterData();if(!rows.length)return;
@@ -560,10 +606,21 @@ function initLogin(){
     if(!team)return err.textContent='소속을 골라 주세요.';
     if(!name)return err.textContent='이름을 입력해 주세요.';
     if(pw.length<4)return err.textContent='비밀번호는 4자 이상 입력해 주세요.';
-    let acc={};try{acc=JSON.parse(localStorage.getItem('mm_accounts'))||{}}catch(_){}
-    const k=team+'|'+name,h=await hashPw(team,name,pw);
-    if(acc[k]&&acc[k]!==h)return err.textContent='비밀번호가 맞지 않아요.';
-    acc[k]=h;localStorage.setItem('mm_accounts',JSON.stringify(acc));
+    const go=f.querySelector('.lgo');go.disabled=true;
+    try{
+      if(cloud){
+        const {f:F,db}=cloud,ref=F.doc(db,'accounts',`${team}_${name}`.replace(/[\/]/g,'-')),h=await hashPw2(team,name,pw);
+        const d=await F.getDoc(ref);
+        if(d.exists()){if(d.data().h!==h)return err.textContent='비밀번호가 맞지 않아요.'}
+        else await F.setDoc(ref,{h});
+      }else{
+        let acc={};try{acc=JSON.parse(localStorage.getItem('mm_accounts'))||{}}catch(_){}
+        const k=team+'|'+name,h=await hashPw(team,name,pw);
+        if(acc[k]&&acc[k]!==h)return err.textContent='비밀번호가 맞지 않아요.';
+        acc[k]=h;localStorage.setItem('mm_accounts',JSON.stringify(acc));
+      }
+    }catch(x){console.error(x);return err.textContent='연결이 안 돼요. 잠시 후 다시 시도해 주세요.'}
+    finally{go.disabled=false}
     Auth.set({team,name});box.hidden=true;afterAuth();
   };
   $('me').onclick=e=>{
@@ -817,7 +874,7 @@ function init(data){
   };
   $('board').onclick=e=>{const pb=e.target.closest('[data-pdf]');if(pb)return exportPDF(pb);if(e.target===$('board')||e.target.closest('[data-close]'))$('board').hidden=true};
   document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('board').hidden=true;$('picker').hidden=true}});
-  initLogin();
+  initLogin();initCloud();
   addEventListener('storage',e=>{if(e.key===Store.k)renderRoster()});
   setTab('roster');
   map.on('click',()=>{if(mobile())setSheet(false,false)});

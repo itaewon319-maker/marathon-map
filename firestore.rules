@@ -1,0 +1,24 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 참가 등록: 누구나 읽고 쓸 수 있되 정해진 모양의 데이터만 허용
+    match /entries/{id} {
+      allow read: if true;
+      allow delete: if true;
+      allow create, update: if request.resource.data.keys().hasOnly(['eid','name','team','course','ts','ev'])
+        && request.resource.data.eid is string && request.resource.data.eid.size() <= 20
+        && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 12
+        && request.resource.data.team in ['옥수수','살방','꼬비단']
+        && request.resource.data.course is string && request.resource.data.course.size() <= 12
+        && request.resource.data.ts is number
+        && request.resource.data.ev is map && request.resource.data.ev.keys().hasOnly(['id','name','date','start','region','venue']);
+    }
+    // 계정: 비밀번호 해시만 저장. 하나씩 조회만 되고 목록 조회·수정·삭제는 막음
+    match /accounts/{id} {
+      allow get: if true;
+      allow list, update, delete: if false;
+      allow create: if request.resource.data.keys().hasOnly(['h'])
+        && request.resource.data.h is string && request.resource.data.h.size() == 64;
+    }
+  }
+}
