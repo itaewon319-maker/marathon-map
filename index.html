@@ -385,7 +385,7 @@ const FIREBASE_CONFIG={
   appId:"1:292915354478:web:d4cedeb56c5050beaf7f7f"};
 let cloud=null;
 // 카카오 JavaScript 키(선택). 넣으면 장소 검색을 카카오맵으로 합니다. 비어 있으면 OpenStreetMap 검색을 씁니다.
-const KAKAO_JS_KEY='';
+const KAKAO_JS_KEY='3af2cdd4c0d04fe392c662741eb6e495';
 const docId=x=>`${x.eid}_${x.team}_${x.name}`.replace(/[\/]/g,'-');
 const cleanEntry=x=>({eid:String(x.eid),name:String(x.name),team:String(x.team||''),course:String(x.course||''),ts:Number(x.ts)||Date.now(),
   ev:{id:String(x.ev&&x.ev.id||x.eid),name:String(x.ev&&x.ev.name||''),date:String(x.ev&&x.ev.date||''),start:String(x.ev&&x.ev.start||''),region:String(x.ev&&x.ev.region||''),venue:String(x.ev&&x.ev.venue||'')}});
@@ -709,7 +709,8 @@ function kakaoPlaces(){
 async function searchPlace(q){
   try{
     const ps=await kakaoPlaces();
-    return await new Promise(ok=>ps.keywordSearch(q,(d,st)=>ok(st===kakao.maps.services.Status.OK?d.slice(0,8).map(x=>({name:x.place_name,addr:x.road_address_name||x.address_name,lat:+x.y,lng:+x.x})):[])));
+    const S=kakao.maps.services.Status;
+    return await new Promise((ok,no)=>ps.keywordSearch(q,(d,st)=>st===S.OK?ok(d.slice(0,8).map(x=>({name:x.place_name,addr:x.road_address_name||x.address_name,lat:+x.y,lng:+x.x}))):st===S.ZERO_RESULT?ok([]):no(st)));
   }catch(e){if(e!=='nokey')console.error(e)}
   const r=await fetch('https://nominatim.openstreetmap.org/search?'+new URLSearchParams({q,format:'jsonv2',countrycodes:'kr',limit:'8','accept-language':'ko'}));
   return (await r.json()).map(x=>{const p=x.display_name.split(', ');return{name:x.name||p[0],addr:p.slice(x.name?1:0).filter(s=>s!=='대한민국'&&!/^\d{5}$/.test(s)).reverse().join(' '),lat:+x.lat,lng:+x.lon}});
