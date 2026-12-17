@@ -17,8 +17,9 @@
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Gothic A1",system-ui,sans-serif;display:grid;grid-template-columns:400px minmax(0,1fr);overflow:hidden}
 aside{background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;height:100vh;z-index:1000;position:relative}
-.top{padding:20px 18px 12px}
-h1{margin:0 0 16px;font-size:26px;line-height:1.1;font-weight:800;letter-spacing:-.5px}
+.top{padding:14px 18px 12px}
+.head{padding:20px 18px 0;flex:none}
+h1{margin:0 0 14px;font-size:26px;line-height:1.1;font-weight:800;letter-spacing:-.5px}
 h1 span{color:var(--hot)}
 input,select,button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;min-height:42px;padding:0 12px}
 input,select{font-size:16px}
@@ -78,6 +79,63 @@ button{cursor:pointer}
 .past .nm,.past .vn{opacity:.5}
 .empty{color:var(--mute);padding:30px 10px;text-align:center}
 #map{height:100vh;background:#0b0d10;isolation:isolate}
+/* tabs */
+.tabs{display:flex;gap:4px;margin:0 18px;padding:4px;background:var(--card);border-radius:12px;flex:none}
+.tabs button{flex:1;min-height:38px;border:0;border-radius:9px;background:transparent;color:var(--mute);font-weight:700;font-size:14px}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg)}
+.tabs b{color:var(--hot);margin-left:2px}
+.pane{display:flex;flex-direction:column;flex:1;min-height:0}
+.pane[hidden]{display:none}
+#roster{overflow-y:auto;padding:12px 10px 20px}
+.rbar{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:0 6px 10px}
+.rbar span{font-size:13px;color:var(--mute)}
+.rbar button{min-height:32px;font-size:12px;padding:0 12px;border-radius:99px}
+.rrow{background:var(--card);border-radius:12px;padding:12px;margin-bottom:8px;display:grid;grid-template-columns:62px minmax(0,1fr);gap:4px 12px}
+.rd b{display:block;font-size:15px;font-weight:800;line-height:1.3}
+.rd small,.rn small{display:block;font-size:12px;color:var(--mute)}
+.rn .evl{all:unset;cursor:pointer;font-weight:800;font-size:15px;line-height:1.35}
+.rn .evl:hover,.rn .evl:focus-visible{color:var(--hot)}
+.rp{grid-column:1/-1;margin-top:6px}
+.grp{display:flex;gap:8px;align-items:flex-start;padding:3px 0}
+.badge{flex:none;font-size:12px;font-weight:800;padding:2px 8px;border-radius:7px;background:#35c9ff22;color:#7fdcff;line-height:1.6}
+.names{display:flex;flex-wrap:wrap;gap:2px 4px}
+.who{all:unset;cursor:pointer;font-size:14px;padding:1px 4px;border-radius:6px;line-height:1.6}
+.who.team{background:#ffc53d22;color:#ffd36e;border:1px solid #ffc53d66;font-weight:700}
+.who.arm{background:#ff5a1f;color:#fff;border-color:#ff5a1f}
+.who:focus-visible{outline:2px solid var(--hot)}
+.rhint{font-size:11px;color:var(--mute);padding:4px 6px}
+.rempty{color:var(--mute);text-align:center;padding:36px 16px;line-height:1.7}
+.rempty button{margin-top:12px}
+/* join form */
+.join{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.join h4{margin:0 0 6px;font-size:13px;display:flex;justify-content:space-between}
+.join h4 span{color:var(--mute);font-weight:400}
+.jform{display:grid;gap:6px;margin-top:8px}
+.jform .two{display:flex;gap:6px}
+.jform .two input{flex:1}
+.jform input{min-height:38px;padding:0 10px;font-size:16px}
+.jform .chips{margin:0}
+.jform .chips button{min-height:30px;font-size:12px}
+.jform>button{background:var(--hot);border-color:var(--hot);color:#fff;font-weight:800;min-height:40px}
+.jmsg{font-size:12px;color:var(--ok);min-height:1em}
+/* full board */
+#board{position:fixed;inset:0;z-index:2000;background:rgba(5,7,10,.75);overflow:auto;padding:24px}
+#board[hidden]{display:none}
+.bd{max-width:1000px;margin:0 auto;background:#f3f5f8;color:#1a2230;border-radius:20px;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.bd header{background:#1d2738;color:#fff;padding:24px 28px;display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.bd h2{margin:0;font-size:26px;font-weight:800}
+.bd header p{margin:4px 0 0;color:#aab4c3;font-size:14px}
+.bd header button{background:#ffffff1a;border-color:#ffffff33;color:#fff;min-height:36px}
+.bd table{width:100%;border-collapse:collapse;background:#fff}
+.bd th{text-align:left;font-size:15px;color:#3b4656;padding:14px 18px;background:#f6f8fb;border-bottom:1px solid #e3e8ef}
+.bd td{padding:16px 18px;vertical-align:top;border-bottom:1px solid #edf0f4;font-size:15px}
+.bd tr:nth-child(even) td{background:#f8fafc}
+.bd td b{font-size:17px;font-weight:800;display:block}
+.bd td small{color:#6b7686;font-size:13px;display:block}
+.bd .badge{background:#dcefff;color:#1769aa}
+.bd .who{font-size:15px;cursor:default}
+.bd .who.team{background:#fff4d6;color:#b25e00;border-color:#f2c15c}
+@media(max-width:700px){#board{padding:0}.bd{border-radius:0}.bd td,.bd th{padding:10px 8px;font-size:13px}.bd td b{font-size:14px}.bd h2{font-size:20px}}
 .src{font-size:11px;color:var(--mute);padding:8px 18px;border-top:1px solid var(--line)}
 .src a{color:var(--mute)}
 /* markers */
@@ -125,10 +183,11 @@ button{cursor:pointer}
  #toggle{touch-action:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;width:100%;min-height:64px;flex:none;border:0;border-radius:18px 18px 0 0;background:transparent;font-size:15px;font-weight:700;color:var(--ink)}
  #toggle::before{content:"";width:40px;height:5px;border-radius:3px;background:#4a5664}
  #toggle b{color:var(--hot)}
- .top{padding-top:0;flex:none}
- .top h1{display:none}
+ .top{flex:none}
+ .head{display:none}
+ .tabs{margin-top:2px}
  .fwrap{max-height:42vh;overflow-y:auto;flex:none}
- aside.dmode .top,aside.dmode .cnt,aside.dmode .fwrap,aside.dmode #list,aside.dmode .src{display:none}
+ aside.dmode .tabs,aside.dmode .pane{display:none}
  aside.dmode #detail{display:block;padding:0 18px 24px;overflow-y:auto}
  #detail .pp h3{font-size:19px}
  #detail .pp .intro{max-height:none}
@@ -143,8 +202,11 @@ button{cursor:pointer}
 <aside id="side">
 <button id="toggle" aria-expanded="false"><span id="tlabel">대회 목록 보기</span></button>
 <div id="detail"></div>
+<div class="head"><h1>전국 <span>마라톤</span> 대회 지도</h1></div>
+<nav class="tabs" role="tablist"><button role="tab" data-tab="roster" aria-selected="true">참가 명단<b id="rcount"></b></button><button role="tab" data-tab="events" aria-selected="false">대회보기</button></nav>
+<section class="pane" id="roster" role="tabpanel"></section>
+<div class="pane" id="evtab" role="tabpanel" hidden>
 <div class="top">
-<h1>전국 <span>마라톤</span> 대회 지도</h1>
 <div class="row"><input id="q" type="search" placeholder="대회명·장소·주최 검색" aria-label="검색"></div>
 <div class="bars" id="bars" aria-label="월별 대회 수"></div>
 </div>
@@ -160,7 +222,9 @@ button{cursor:pointer}
 </div>
 <ol id="list"></ol>
 <div class="src">출처: <a href="http://www.roadrun.co.kr/schedule/list.php" target="_blank" rel="noopener">마라톤온라인 대회일정</a> · 일정과 접수 정보는 원문에서 꼭 확인하세요. 위치는 장소명 기준 근사 좌표입니다.</div>
+</div>
 </aside>
+<div id="board" hidden></div>
 <div id="map"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.min.js"></script>
@@ -175,8 +239,18 @@ const pd=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
 const WD='일월화수목금토';
 const COURSES=['풀','하프','10K','5K','트레일','울트라'];
 const STATUS=[['open','접수 중'],['soon','접수 예정'],['closed','접수 마감']];
-const state={month:'up',open:null,f:{course:new Set(),status:new Set(),region:new Set()}};
-let ev=[],byKey={},markers={};
+const state={tab:'roster',month:'up',open:null,f:{course:new Set(),status:new Set(),region:new Set()}};
+let ev=[],byKey={},markers={},curPopup=null,rosterN=0;
+
+// ---------- 참가 명단: 이 기기의 브라우저에 저장 ----------
+const Store={k:'mm_entries_v1',
+  all(){try{return JSON.parse(localStorage.getItem(this.k))||[]}catch(_){return[]}},
+  save(a){localStorage.setItem(this.k,JSON.stringify(a))},
+  add(x){const a=this.all().filter(y=>!(y.eid===x.eid&&y.name===x.name));a.push(x);this.save(a)},
+  remove(id){this.save(this.all().filter(x=>x.id!==id))}};
+const startTxt=s=>{s=String(s||'').trim();if(/^\d{1,2}:\d{2}$/.test(s))return s.padStart(5,'0');if(/^\d{1,2}$/.test(s))return s.padStart(2,'0')+':00';return''};
+const courseOpts=e=>[...new Set(String(e.courses||'').split(',').map(x=>x.trim().replace(/km$/i,'K')).filter(x=>x&&x.length<=8))];
+const courseRank=c=>{const i=['풀','하프'].indexOf(c);if(i>=0)return i;const k=parseFloat(c);return isNaN(k)?999:1000-k};
 
 const dday=e=>Math.round((pd(e.date)-today)/864e5);
 const urg=e=>{const d=dday(e);return d<0?'past':d<=30?'hot':'later'};
@@ -260,7 +334,84 @@ function popupHTML(list){
   <dl>${rows.map(r=>`<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join('')}</dl>
   ${e.intro?`<div class="intro">${esc(e.intro)}</div>`:''}
   ${e.prec==='city'?'<div class="note">지도 위치는 시 단위 근사치입니다.</div>':''}
-  <div class="acts">${e.url?`<a class="main" href="${esc(e.url)}" target="_blank" rel="noopener">대회 홈페이지</a>`:''}${dir?`<a href="${esc(dir)}" target="_blank" rel="noopener">길찾기</a>`:''}</div></div>`;
+  <div class="acts">${e.url?`<a class="main" href="${esc(e.url)}" target="_blank" rel="noopener">대회 홈페이지</a>`:''}${dir?`<a href="${esc(dir)}" target="_blank" rel="noopener">길찾기</a>`:''}</div>${dday(e)>=0?joinHTML(e):''}</div>`;
+}
+function groupsHTML(list,interactive){
+  const g={},tag=interactive?'button':'span';list.forEach(x=>(g[x.course||'참가']??=[]).push(x));
+  return Object.keys(g).sort((a,b)=>courseRank(a)-courseRank(b)||a.localeCompare(b)).map(c=>`<div class="grp"><span class="badge">${esc(c)}(${g[c].length})</span><span class="names">${g[c].sort((a,b)=>a.ts-b.ts).map(x=>`<${tag} class="who${x.team?' team':''}" data-eid="${esc(x.id)}">${esc(x.name)}${x.team?`(${esc(x.team)})`:''}</${tag}>`).join('')}</span></div>`).join('');
+}
+function joinHTML(e){
+  const list=Store.all().filter(x=>x.eid===e.id),opts=courseOpts(e);
+  let me={};try{me=JSON.parse(localStorage.getItem('mm_me'))||{}}catch(_){}
+  return `<div class="join" data-id="${esc(e.id)}"><h4>참가 명단 <span>${list.length?list.length+'명':'아직 없음'}</span></h4><div class="jlist">${groupsHTML(list,true)}</div>
+  <form class="jform"><div class="two"><input name="name" placeholder="이름" maxlength="12" value="${esc(me.name||'')}" aria-label="이름"><input name="team" placeholder="소속 (선택)" maxlength="10" value="${esc(me.team||'')}" aria-label="소속"></div>
+  ${opts.length?`<div class="chips">${opts.map((c,i)=>`<button type="button" data-c="${esc(c)}" aria-pressed="${i===0}">${esc(c)}</button>`).join('')}</div>`:''}
+  <input name="course" placeholder="${opts.length?'다른 종목이면 직접 입력 (선택)':'종목 (예: 하프)'}" maxlength="12" aria-label="종목 직접 입력">
+  <button type="submit">참가 등록</button><div class="jmsg" aria-live="polite"></div></form></div>`;
+}
+// 이름을 한 번 누르면 표시, 한 번 더 누르면 삭제
+function whoClick(evt,after){
+  const w=evt.target.closest('.who');
+  document.querySelectorAll('.who.arm').forEach(x=>{if(x!==w)x.classList.remove('arm')});
+  if(!w)return false;
+  if(w.classList.contains('arm')){Store.remove(w.dataset.eid);renderRoster();after&&after()}else w.classList.add('arm');
+  return true;
+}
+function wireJoin(j){
+  if(!j)return;
+  const e=ev.find(x=>x.id===j.dataset.id);
+  j.onclick=evt=>{
+    const c=evt.target.closest('.chips button');
+    if(c){j.querySelectorAll('.chips button').forEach(b=>b.setAttribute('aria-pressed',b===c));return}
+    whoClick(evt,()=>redrawJoin(j,e));
+  };
+  j.querySelector('form').onsubmit=evt=>{
+    evt.preventDefault();
+    const el=evt.target.elements,name=el['name'].value.trim(),team=el['team'].value.trim();
+    const pick=j.querySelector('.chips [aria-pressed=true]');
+    const course=el['course'].value.trim()||(pick?pick.dataset.c:'');
+    if(!name){el['name'].focus();return}
+    Store.add({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),eid:e.id,name,team,course,ts:Date.now(),
+      ev:{id:e.id,name:e.name,date:e.date,start:e.start,region:e.region,venue:e.venue}});
+    localStorage.setItem('mm_me',JSON.stringify({name,team}));
+    renderRoster();redrawJoin(j,e,`${name} 님${course?' '+course:''} 참가 등록 완료`);
+  };
+}
+function redrawJoin(j,e,msg){
+  // 데스크톱 팝업은 내용을 통째로 다시 넣어야 크기와 위치가 맞습니다.
+  if(curPopup&&curPopup.isOpen()&&curPopup.getElement()&&curPopup.getElement().contains(j)){
+    curPopup.setContent(popupHTML([e]));
+    const nj=curPopup.getElement().querySelector('.join');wireJoin(nj);if(nj&&msg)nj.querySelector('.jmsg').textContent=msg;
+    return;
+  }
+  const w=document.createElement('div');w.innerHTML=joinHTML(e);const nj=w.firstElementChild;
+  j.replaceWith(nj);wireJoin(nj);if(msg)nj.querySelector('.jmsg').textContent=msg;
+}
+
+// ---------- 명단 표 ----------
+function rosterData(){
+  const g={};Store.all().forEach(x=>(g[x.eid]??=[]).push(x));
+  return Object.entries(g).map(([id,list])=>({e:ev.find(y=>y.id===id)||list[0].ev,list}))
+    .filter(r=>r.e&&r.e.date&&dday(r.e)>=0).sort((a,b)=>a.e.date.localeCompare(b.e.date));
+}
+function renderRoster(){
+  const rows=rosterData();rosterN=rows.reduce((s,r)=>s+r.list.length,0);
+  $('rcount').textContent=rosterN?' '+rosterN:'';
+  if(!rows.length){$('roster').innerHTML=`<div class="rempty">아직 등록된 참가자가 없어요.<br><b>대회보기</b>에서 대회를 고른 뒤<br><b>참가 등록</b>을 눌러 주세요.<br><button data-go="events">대회보기로 가기</button></div>`;return}
+  $('roster').innerHTML=`<div class="rbar"><span>대회 ${rows.length}개 · ${rosterN}명</span><button data-board>크게 보기</button></div>`+
+    rows.map(({e,list})=>{const f=fmtDate(e);return `<div class="rrow"><div class="rd"><b>${f.md}(${f.wd})</b><small>${startTxt(e.start)}</small></div><div class="rn"><button class="evl" data-id="${esc(e.id)}">${esc(e.name)}</button><small>${esc(e.region||'')} ${esc(e.venue||'')}</small></div><div class="rp">${groupsHTML(list,true)}</div></div>`}).join('')+
+    `<div class="rhint">이름을 한 번 누르면 빨갛게 바뀌고, 한 번 더 누르면 명단에서 빠져요. 명단은 이 기기의 브라우저에 저장됩니다.</div>`;
+}
+function openBoard(){
+  const rows=rosterData(),n=rows.reduce((s,r)=>s+r.list.length,0),ys=[...new Set(rows.map(r=>r.e.date.slice(0,4)))];
+  $('board').innerHTML=`<div class="bd"><header><div><h2>대회 참가자 명단</h2><p>${esc(ys.join('·'))}년 · 대회 ${rows.length}개 · ${n}명</p></div><button data-close>닫기</button></header>
+  <table><thead><tr><th style="width:22%">일시</th><th style="width:30%">대회 / 장소</th><th>참가자 명단</th></tr></thead><tbody>${rows.map(({e,list})=>{const f=fmtDate(e);return `<tr><td><b>${f.md}(${f.wd})</b><small>${startTxt(e.start)}</small></td><td><b>${esc(e.name)}</b><small>${esc(e.region||'')} ${esc(e.venue||'')}</small></td><td>${groupsHTML(list,false)}</td></tr>`}).join('')}</tbody></table></div>`;
+  $('board').hidden=false;
+}
+function setTab(t){
+  state.tab=t;
+  document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t));
+  $('roster').hidden=t!=='roster';$('evtab').hidden=t!=='events';
 }
 
 function drawMarkers(list){
@@ -305,12 +456,13 @@ function renderFilters(){
 function toggleFilter(g,v){const s=state.f[g];s.has(v)?s.delete(v):s.add(v);render()}
 function render(){
   const list=ev.filter(e=>match(e));
-  renderFilters();renderBars();renderList(list);drawMarkers(list);
+  renderRoster();renderFilters();renderBars();renderList(list);drawMarkers(list);
   if(!$('side').classList.contains('open'))setSheet(false,false);
 }
 // 자동 점검용 (#selftest): 점 하나를 눌러 상세가 뜨는지 기록
 function selftest(){
-  const out=[];
+  const out=[];localStorage.removeItem(Store.k);renderRoster();
+  out.push('startTab:'+state.tab+' rosterVisible:'+!$('roster').hidden);
   const cnt=()=>$('list').querySelectorAll('.card').length;
   out.push('stats-removed:'+!document.getElementById('stats'));
   out.push('all:'+cnt());
@@ -337,6 +489,20 @@ function selftest(){
     out.push('sheetOpen:'+$('side').classList.contains('open'),'dmode:'+$('side').classList.contains('dmode'));
     out.push('detail:'+(($('detail').querySelector('h3')||{}).textContent||''));
     out.push('popup:'+((document.querySelector('.leaflet-popup .pp h3')||{}).textContent||''));
+    const root=mobile()?$('detail'):document.querySelector('.leaflet-popup');
+    const j=root&&root.querySelector('.join');out.push('joinForm:'+!!j);
+    if(j){
+      const f=j.querySelector('form');f.elements['name'].value='테스트';f.elements['team'].value='살방';
+      const ch=j.querySelectorAll('.chips button');if(ch[1])ch[1].click();
+      f.requestSubmit();
+      const nj=root.querySelector('.join');
+      out.push('afterJoin:'+nj.querySelector('h4 span').textContent+' msg='+nj.querySelector('.jmsg').textContent);
+      out.push('rosterRows:'+$('roster').querySelectorAll('.rrow').length+' tab='+$('rcount').textContent.trim()+' names='+[...$('roster').querySelectorAll('.who')].map(x=>x.textContent).join(','));
+      $('roster').querySelector('[data-board]').click();out.push('board:'+!$('board').hidden+' rows='+$('board').querySelectorAll('tbody tr').length);
+      $('board').querySelector('[data-close]').click();
+      const w=$('roster').querySelector('.who');w.click();w.click();
+      out.push('afterDelete:'+$('roster').querySelectorAll('.rrow').length+' empty='+!!$('roster').querySelector('.rempty'));
+    }
     document.body.insertAdjacentHTML('beforeend',`<pre id="selftest-result">${esc(out.join('\n'))}</pre>`);
   },800);
 }
@@ -350,7 +516,7 @@ const mobile=()=>matchMedia('(max-width:820px)').matches;
 function setSheet(open,detail){
   const s=$('side');s.classList.toggle('open',open);s.classList.toggle('dmode',!!detail);
   $('toggle').setAttribute('aria-expanded',open);
-  $('tlabel').innerHTML=open?'▼ 닫고 지도 보기':`▲ 대회 <b>${ev.filter(e=>match(e)).length}</b>개 목록 보기`;
+  $('tlabel').innerHTML=open?'▼ 닫고 지도 보기':`▲ 참가 명단 <b>${rosterN}</b>명 · 대회 <b>${ev.filter(e=>match(e)).length}</b>개`;
 }
 function wireMulti(root,onPick){root.querySelectorAll('.multi-list li').forEach(li=>li.onclick=()=>onPick(ev.find(x=>x.id===li.dataset.id)))}
 // 모바일: 하단 패널에 상세 표시 / 데스크톱: 지도 팝업
@@ -360,14 +526,15 @@ function showEvents(m,list){
     const d=$('detail');
     d.innerHTML=`<button class="back">← 전체 목록</button>`+popupHTML(list);
     d.querySelector('.back').onclick=()=>setSheet(true,false);
-    wireMulti(d,e=>showEvents(m,[e]));
+    wireMulti(d,e=>showEvents(m,[e]));wireJoin(d.querySelector('.join'));
     d.scrollTop=0;setSheet(true,true);
     if(m){const p=map.project(m.getLatLng());map.panTo(map.unproject(p.add([0,map.getSize().y*0.25])))}
     return;
   }
-  if(!m){L.popup({maxWidth:320}).setLatLng(map.getCenter()).setContent(popupHTML(list)).openOn(map);return}
-  m.unbindPopup();m.bindPopup(popupHTML(list),{maxWidth:320,autoPanPadding:[40,40]}).openPopup();
-  const el=m.getPopup().getElement();el&&wireMulti(el,e=>showEvents(m,[e]));
+  if(!m){curPopup=L.popup({maxWidth:320,maxHeight:560}).setLatLng(map.getCenter()).setContent(popupHTML(list)).openOn(map);wireJoin(curPopup.getElement().querySelector('.join'));return}
+  m.unbindPopup();m.bindPopup(popupHTML(list),{maxWidth:320,maxHeight:560,autoPanPadding:[40,40]}).openPopup();
+  curPopup=m.getPopup();
+  const el=curPopup.getElement();if(el){wireMulti(el,e=>showEvents(m,[e]));wireJoin(el.querySelector('.join'))}
 }
 function openEvent(e){
   highlight(e.id);
@@ -379,11 +546,11 @@ function openEvent(e){
 // 모바일 하단 패널: 손가락으로 밀어 올리면 열리고 끌어 내리면 닫힙니다.
 function initSwipe(){
   const s=$('side');let d=null,suppress=0;
-  const scroller=()=>s.classList.contains('dmode')?$('detail'):$('list');
+  const scroller=()=>s.classList.contains('dmode')?$('detail'):state.tab==='roster'?$('roster'):$('list');
   s.addEventListener('touchstart',e=>{
     if(!mobile()||e.touches.length>1){d=null;return}
     const t=e.touches[0];
-    d={y0:t.clientY,x0:t.clientX,dy:0,open:s.classList.contains('open'),inScroll:!!e.target.closest('#list,#detail,.top'),on:false};
+    d={y0:t.clientY,x0:t.clientX,dy:0,open:s.classList.contains('open'),inScroll:!!e.target.closest('#list,#detail,#roster,.top'),on:false};
   },{passive:true});
   s.addEventListener('touchmove',e=>{
     if(!d)return;
@@ -421,10 +588,22 @@ function init(data){
   $('reset').onclick=()=>{state.month='up';Object.values(state.f).forEach(s=>s.clear());$('q').value='';render();map.setView([36.2,127.8],7)};
   initSwipe();
   $('list').onclick=e=>{const c=e.target.closest('.card');if(c)openEvent(ev.find(x=>x.id===c.dataset.id))};
+  document.querySelector('.tabs').onclick=e=>{const b=e.target.closest('button[data-tab]');if(b)setTab(b.dataset.tab)};
+  $('roster').onclick=e=>{
+    if(e.target.closest('[data-go]'))return setTab('events');
+    if(e.target.closest('[data-board]'))return openBoard();
+    const l=e.target.closest('.evl');if(l){const x=ev.find(y=>y.id===l.dataset.id);if(x)openEvent(x);return}
+    whoClick(e);
+  };
+  $('board').onclick=e=>{if(e.target===$('board')||e.target.closest('[data-close]'))$('board').hidden=true};
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')$('board').hidden=true});
+  addEventListener('storage',e=>{if(e.key===Store.k)renderRoster()});
+  setTab('roster');
   $('toggle').onclick=()=>setSheet(!$('side').classList.contains('open'),false);
   map.on('click',()=>{if(mobile())setSheet(false,false)});
   render();setSheet(false,false);
   if(location.hash==='#selftest')setTimeout(selftest,1500);
+  if(location.hash==='#board')openBoard();
 }
 fetch('events.json').then(r=>r.json()).then(init).catch(err=>{$('list').innerHTML='<li class="empty">데이터를 불러오지 못했습니다.</li>';console.error(err)});
 }
