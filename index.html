@@ -140,6 +140,11 @@ button{cursor:pointer}
 .bd h2{margin:0;font-size:26px;font-weight:800}
 .bd header p{margin:4px 0 0;color:#aab4c3;font-size:14px}
 .bd header button{background:#ffffff1a;border-color:#ffffff33;color:#fff;min-height:36px}
+.bd .hbtns{display:flex;gap:6px;flex:none}
+.bd [data-pdf]{background:#ff5a1f;border-color:#ff5a1f;font-weight:700}
+.bd [data-pdf]:disabled{opacity:.6}
+#pdfwork{position:fixed;left:-10000px;top:0;width:820px}
+#pdfwork .bd{border-radius:0;box-shadow:none}
 .bd table{width:100%;border-collapse:collapse;background:#fff}
 .bd th{text-align:left;font-size:15px;color:#3b4656;padding:14px 18px;background:#f6f8fb;border-bottom:1px solid #e3e8ef}
 .bd td{padding:16px 18px;vertical-align:top;border-bottom:1px solid #edf0f4;font-size:15px}
@@ -477,9 +482,9 @@ function rosterData(){
     .filter(r=>r.e&&r.e.date&&dday(r.e)>=0).sort((a,b)=>a.e.date.localeCompare(b.e.date));
 }
 const ymTxt=d=>`${d.slice(0,4)}년 ${+d.slice(5,7)}월`;
-function boardHTML(rows,side){
+function boardHTML(rows,side,pdf){
   const n=rows.reduce((s,r)=>s+r.list.length,0),a=ymTxt(rows[0].e.date),z=ymTxt(rows[rows.length-1].e.date);
-  return `<div class="bd${side?' side':''}"><header><div><h2>대회 참가자 명단</h2><p>${a===z?a:a+' ~ '+z} · 총 ${rows.length}개 대회 · ${n}명</p>${legendHTML()}</div>${side?'<button data-board>크게 보기</button>':'<button data-close>닫기</button>'}</header>
+  return `<div class="bd${side?' side':''}"><header><div><h2>대회 참가자 명단</h2><p>${a===z?a:a+' ~ '+z} · 총 ${rows.length}개 대회 · ${n}명</p>${legendHTML()}</div>${pdf?'':`<div class="hbtns"><button data-pdf>PDF 저장</button>${side?'<button data-board>크게 보기</button>':'<button data-close>닫기</button>'}</div>`}</header>
   <table><thead><tr><th class="c1">일시</th><th class="c2">대회 / 장소</th><th>참가자 명단</th></tr></thead><tbody>${rows.map(({e,list})=>{const f=fmtDate(e);
     return `<tr><td><b>${f.md}(${f.wd})</b><small>${startTxt(e.start)}</small></td><td>${side?`<button class="evl" data-id="${esc(e.id)}">${esc(e.name)}</button>`:`<b>${esc(e.name)}</b>`}<small>${esc(e.venue||e.region||'')}</small>${side&&myEntry(e.id)?cancelBtn(e.id,'내 참가 취소'):''}</td><td>${groupsHTML(list,side)}</td></tr>`}).join('')}</tbody></table></div>`;
 }
@@ -492,6 +497,41 @@ function renderRoster(){
 function openBoard(){
   const rows=rosterData();if(!rows.length)return;
   $('board').innerHTML=boardHTML(rows,false);$('board').hidden=false;
+}
+// ---------- PDF 저장: 명단 표를 A4 세로 페이지로, 줄 중간이 잘리지 않게 나눕니다 ----------
+const loadJS=src=>new Promise((ok,no)=>{if(document.querySelector(`script[src="${src}"]`))return ok();const t=document.createElement('script');t.src=src;t.onload=ok;t.onerror=no;document.head.appendChild(t)});
+async function makePDF(){
+  const rows=rosterData();if(!rows.length)return null;
+  await Promise.all([loadJS('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js'),loadJS('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js')]);
+  if(document.fonts)await document.fonts.ready;
+  const box=document.createElement('div');box.id='pdfwork';box.innerHTML=boardHTML(rows,false,true);document.body.appendChild(box);
+  try{
+    const el=box.firstElementChild,S=2,top=el.getBoundingClientRect().top;
+    const cuts=[...el.querySelectorAll('thead,tbody tr')].map(r=>Math.round((r.getBoundingClientRect().bottom-top)*S));
+    const cv=await html2canvas(el,{scale:S,backgroundColor:'#ffffff',logging:false});
+    const W=cv.width,pageH=Math.floor(W*297/210),doc=new jspdf.jsPDF({unit:'mm',format:'a4',orientation:'portrait'});
+    let y=0,first=true;
+    while(y<cv.height-2){
+      let end=Math.min(cv.height,y+pageH);
+      if(end<cv.height){const c=cuts.filter(x=>x>y+40&&x<=end).pop();if(c)end=c}
+      const pc=document.createElement('canvas');pc.width=W;pc.height=end-y;
+      const g=pc.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,W,pc.height);g.drawImage(cv,0,y,W,end-y,0,0,W,end-y);
+      if(!first)doc.addPage();first=false;
+      doc.addImage(pc.toDataURL('image/jpeg',0.92),'JPEG',0,0,210,(end-y)*210/W);
+      y=end;
+    }
+    return doc;
+  }finally{box.remove()}
+}
+async function exportPDF(btn){
+  const t=btn.textContent;btn.disabled=true;btn.textContent='만드는 중…';
+  try{
+    const doc=await makePDF();if(!doc)return;
+    const d=new Date(),ymd=`${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}`;
+    doc.save(`참가자명단_${ymd}.pdf`);
+  }catch(err){console.error(err);btn.textContent='다시 시도해 주세요';setTimeout(()=>btn.textContent=t,2000);return}
+  finally{btn.disabled=false}
+  btn.textContent=t;
 }
 function legendHTML(){return `<span class="legend">${TEAMS.map((t,i)=>`<i class="tm${i}">${t}</i>`).join('')}</span>`}
 // ---------- 로그인 (이 기기에만 저장되는 간이 로그인) ----------
@@ -771,10 +811,11 @@ function init(data){
   $('roster').onclick=e=>{
     if(e.target.closest('[data-go]'))return setTab('events');
     if(e.target.closest('[data-board]'))return openBoard();
+    const pb=e.target.closest('[data-pdf]');if(pb)return exportPDF(pb);
     const l=e.target.closest('.evl');if(l){const x=ev.find(y=>y.id===l.dataset.id);if(x)openEvent(x);return}
     const cb=e.target.closest('.jcancel');if(cb&&armCancel(cb))refreshJoins();
   };
-  $('board').onclick=e=>{if(e.target===$('board')||e.target.closest('[data-close]'))$('board').hidden=true};
+  $('board').onclick=e=>{const pb=e.target.closest('[data-pdf]');if(pb)return exportPDF(pb);if(e.target===$('board')||e.target.closest('[data-close]'))$('board').hidden=true};
   document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('board').hidden=true;$('picker').hidden=true}});
   initLogin();
   addEventListener('storage',e=>{if(e.key===Store.k)renderRoster()});
