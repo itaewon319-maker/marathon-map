@@ -160,7 +160,7 @@ button{cursor:pointer}
 .adl .two.rng{grid-template-columns:1fr 1fr}
 .adl input,.adl select{min-height:38px;font-size:15px;padding:0 8px}
 .evdel{margin-top:2px}
-.aedel{width:100%;min-height:40px!important;font-size:13px!important}
+.aedel{justify-self:start;margin:-8px 0 -4px -4px}
 .aedel[hidden]{display:none}
 .evedit{min-height:32px;font-size:12px;padding:0 12px;border-radius:8px;font-weight:700;flex:none}
 .psrch{display:flex;gap:6px}.psrch input{flex:1}
@@ -335,6 +335,7 @@ button{cursor:pointer}
 <button type="button" class="lskip">로그인 없이 둘러보기</button>
 </form></div>
 <div id="addev" hidden><form class="lg ae" novalidate>
+<button type="button" class="jcancel evdel aedel" data-label="이 대회 삭제" hidden>이 대회 삭제</button>
 <h2 id="ae-title">대회 등록</h2>
 <p>대회를 눌렀을 때 나오는 정보를 채워 주세요. 등록 후 바로 참가 등록할 수 있어요.</p>
 <input name="ename" class="aename" maxlength="40" placeholder="대회명" aria-label="대회명">
@@ -348,7 +349,6 @@ button{cursor:pointer}
 <div class="lerr" aria-live="polite"></div>
 <button type="submit" class="lgo" id="ae-go">등록하기</button>
 <button type="button" class="lskip">취소</button>
-<button type="button" class="jcancel evdel aedel" data-label="이 대회 삭제" hidden>이 대회 삭제</button>
 </form></div>
 <div id="map"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
