@@ -285,7 +285,7 @@ button{cursor:pointer}
 <section class="pane" id="roster" role="tabpanel"></section>
 <div class="pane" id="evtab" role="tabpanel" hidden>
 <div class="top">
-<div class="row"><input id="q" type="search" placeholder="대회명·장소·주최 검색" aria-label="검색"></div>
+<div class="row"><input id="q" type="search" placeholder="대회명·장소 검색" aria-label="검색"></div>
 </div>
 <div class="cnt"><button id="fbtn" aria-expanded="false" aria-controls="fpanel">필터</button><span class="cr"><button id="reset">전체 초기화</button><button id="addbtn">+ 대회 등록</button></span></div>
 <div class="fwrap">
@@ -483,7 +483,7 @@ function popupHTML(list){
     return `<div class="pp"><h3>${esc(list[0].venue)}</h3><div class="when">이 장소의 대회 ${list.length}개</div><ul class="multi-list">${list.map(e=>{const f=fmtDate(e);return `<li data-id="${esc(e.id)}"><span class="t">${esc(e.name)}</span><br><small>${f.md} (${f.wd}) · ${esc(ddTxt(e))} · ${esc(e.courses)}</small></li>`}).join('')}</ul></div>`;
   }
   const e=list[0],f=fmtDate(e),rs=regStatus(e);
-  const rows=[['종목',e.courses],['장소',`${e.region} ${e.venue}`],['주최',e.host],['접수',e.reg]].filter(r=>r[1]);
+  const rows=[['종목',e.courses],['장소',`${e.region} ${e.venue}`],['접수',e.reg]].filter(r=>r[1]);
   const dir=e.lat!=null?`https://map.kakao.com/link/to/${encodeURIComponent(e.venue)},${e.lat},${e.lng}`:'';
   return `<div class="pp"><h3>${esc(e.name)}</h3><div class="when">${esc(f.full)}${e.start?' '+esc(e.start)+' 출발':''} · ${esc(ddTxt(e))}</div>
   <div class="tags">${e.tags.map(t=>`<span class="tag t-${t}">${t}</span>`).join('')}${rs?`<span class="st ${rs[0]}">${rs[1]}</span>`:''}</div>
