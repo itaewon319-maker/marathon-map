@@ -765,16 +765,18 @@ function boardHTML(rows,side,pdf){
     return `<tr><td><b>${f.md}(${f.wd})</b><small>${startTxt(e.start)}</small></td><td>${side?`<button class="evl" data-id="${esc(e.id)}">${esc(e.name)}</button>`:`<b>${esc(e.name)}</b>`}<small>${esc(e.venue||e.region||'')}</small>${side&&myEntry(e.id)?cancelBtn(e.id,'내 참가 취소'):''}${side&&isMaster()?`<button type="button" class="rebtn" data-redit="${esc(e.id)}">명단 편집</button>`:''}</td><td>${groupsHTML(list,side)}</td></tr>`}).join('')}</tbody></table></div>`;
 }
 // 참가 명단 필터: 일시(월)·대회·참가자
-const RF={rmonth:new Set(),revent:new Set(),rname:new Set()};
-const rfN=()=>RF.rmonth.size+RF.revent.size+RF.rname.size;
+const RF={ryear:new Set(),rmonth:new Set(),rteam:new Set(),revent:new Set(),rname:new Set()};
+const rfN=()=>Object.values(RF).reduce((a,x)=>a+x.size,0);
 const RPICKS={
-  rmonth:{t:'일시',cols:3,o:()=>[...new Set(rosterAll().map(r=>r.e.date.slice(0,7)))].sort().map(m=>[m,monthLab(m)])},
+  ryear:{t:'년도',cols:3,o:()=>[...new Set(rosterAll().map(r=>r.e.date.slice(0,4)))].sort().map(y=>[y,y+'년'])},
+  rmonth:{t:'월',cols:4,o:()=>Array.from({length:12},(_,i)=>[String(i+1),(i+1)+'월'])},
+  rteam:{t:'소속',cols:3,o:()=>TEAMS.map(t=>[t,t])},
   revent:{t:'대회',cols:1,o:()=>rosterAll().map(r=>{const f=fmtDate(r.e);return[r.e.id,`${f.md}(${f.wd}) ${r.e.name}`]})},
-  rname:{t:'참가자',cols:4,o:()=>{const m={};rosterAll().forEach(r=>r.list.forEach(x=>m[x.team+'|'+x.name]=x));const v=Object.values(m),dup=n=>v.filter(y=>y.name===n).length>1;
+  rname:{t:'참가자',cols:4,o:()=>{const m={};rosterAll().forEach(r=>r.list.forEach(x=>{if(!RF.rteam.size||RF.rteam.has(x.team))m[x.team+'|'+x.name]=x}));const v=Object.values(m),dup=n=>v.filter(y=>y.name===n).length>1;
     return v.sort((a,b)=>TEAMS.indexOf(a.team)-TEAMS.indexOf(b.team)||a.name.localeCompare(b.name)).map(x=>[x.team+'|'+x.name,x.name+(dup(x.name)?`(${x.team})`:'')])}}};
 function rosterData(){
-  return rosterAll().filter(r=>(!RF.rmonth.size||RF.rmonth.has(r.e.date.slice(0,7)))&&(!RF.revent.size||RF.revent.has(r.e.id)))
-    .map(r=>RF.rname.size?{...r,list:r.list.filter(x=>RF.rname.has(x.team+'|'+x.name))}:r).filter(r=>r.list.length);
+  return rosterAll().filter(r=>(!RF.ryear.size||RF.ryear.has(r.e.date.slice(0,4)))&&(!RF.rmonth.size||RF.rmonth.has(String(+r.e.date.slice(5,7))))&&(!RF.revent.size||RF.revent.has(r.e.id)))
+    .map(r=>RF.rname.size||RF.rteam.size?{...r,list:r.list.filter(x=>(!RF.rteam.size||RF.rteam.has(x.team))&&(!RF.rname.size||RF.rname.has(x.team+'|'+x.name)))}:r).filter(r=>r.list.length);
 }
 function rfBarHTML(){
   const lab=(g,v)=>(RPICKS[g].o().find(x=>x[0]===v)||[,v.split('|').pop()])[1];
@@ -787,7 +789,7 @@ function renderRoster(){
   const all=rosterAll();rosterN=all.reduce((s,r)=>s+r.list.length,0);
   $('rcount').textContent=rosterN?' '+rosterN:'';
   // 없어진 대회·사람은 필터에서 뺍니다
-  if(rfN()){const ok={rmonth:new Set(RPICKS.rmonth.o().map(x=>x[0])),revent:new Set(RPICKS.revent.o().map(x=>x[0])),rname:new Set(RPICKS.rname.o().map(x=>x[0]))};for(const g in RF)[...RF[g]].forEach(v=>{if(!ok[g].has(v))RF[g].delete(v)})}
+  if(rfN()){const ok={};for(const g in RPICKS)ok[g]=new Set(RPICKS[g].o().map(x=>x[0]));for(const g in RF)[...RF[g]].forEach(v=>{if(!ok[g].has(v))RF[g].delete(v)})}
   const rows=rosterData();
   if(all.length&&!rows.length){$('roster').innerHTML=rfBarHTML()+`<div class="rempty">조건에 맞는 참가자가 없어요.<br><button data-rfclear>필터 초기화</button></div>`;return}
   if(!rows.length){$('roster').innerHTML=`<div class="rempty">아직 등록된 참가자가 없어요.<br><b>대회보기</b>에서 대회를 고른 뒤<br><b>참가 등록</b>을 눌러 주세요.<br><button data-go="events">대회보기로 가기</button></div>`;return}
@@ -1232,7 +1234,14 @@ async function selftest(){
     out.push('rfName: rows='+trs()+' names='+[...$('roster').querySelectorAll('.bd .who')].map(x=>x.textContent).join(',')+' label='+$('roster').querySelector('[data-pick=rname] b').textContent+' tabCount='+$('rcount').textContent);
     $('roster').querySelector('[data-pick=revent]').click();$('pk-grid').querySelector(`[data-v="${fe[1].id}"]`).click();$('picker').querySelector('.pkok').click();
     out.push('rfEvent: rows='+trs()+' ev='+$('roster').querySelector('.bd .evl').textContent);
-    $('roster').querySelector('[data-pick=rmonth]').click();out.push('rfMonthOpts:'+$('pk-grid').children.length);$('picker').querySelector('.pkok').click();
+    $('roster').querySelector('[data-rfclear]').click();
+    const m0=String(+fe[0].date.slice(5,7));$('roster').querySelector('[data-pick=ryear]').click();$('pk-grid').querySelector(`[data-v="${fe[0].date.slice(0,4)}"]`).click();$('picker').querySelector('.pkok').click();
+    $('roster').querySelector('[data-pick=rmonth]').click();out.push('rfMonthOpts:'+$('pk-grid').children.length);$('pk-grid').querySelector(`[data-v="${m0}"]`).click();$('picker').querySelector('.pkok').click();
+    out.push('rfYM: rows='+trs()+' allMatch='+[...$('roster').querySelectorAll('.bd.side tbody tr td:first-child b')].every(b=>b.textContent.startsWith(m0+'.')));
+    $('roster').querySelector('[data-rfclear]').click();
+    $('roster').querySelector('[data-pick=rteam]').click();$('pk-grid').querySelector('[data-v="살방"]').click();$('picker').querySelector('.pkok').click();
+    out.push('rfTeam: rows='+trs()+' names='+[...$('roster').querySelectorAll('.bd .who')].map(x=>x.textContent).join(','));
+    $('roster').querySelector('[data-pick=rname]').click();out.push('rfNameOptsTeam:'+[...$('pk-grid').children].map(b=>b.textContent).join(','));$('picker').querySelector('.pkok').click();
     $('roster').querySelector('[data-rfclear]').click();out.push('rfCleared: rows='+trs()+' n='+rfN());
     ['f1','f2','f3'].forEach(i=>Store.remove(i));renderRoster();
     // Master
