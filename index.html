@@ -270,7 +270,24 @@ button{cursor:pointer}
 .basemap button[aria-pressed=true]{background:var(--ink)!important;color:var(--bg)!important;font-weight:700}
 .leaflet-control-attribution{background:rgba(14,17,22,.7)!important;color:var(--mute)}
 .leaflet-control-attribution a{color:var(--mute)}
-.hit{width:40px;height:40px;display:grid;place-items:center}
+.hit{width:40px;height:40px;display:grid;place-items:center;position:relative}
+.pin{position:relative}
+.star{position:absolute;top:-10px;right:-11px;width:17px;height:17px;border-radius:50%;background:#ffc53d;color:#7a4a00;font-style:normal;font-size:11px;line-height:17px;text-align:center;font-weight:900;border:1.5px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.45);z-index:2}
+.clu,.cclu{position:relative}
+.clu .star,.cclu .star{top:-6px;right:-6px;width:19px;height:19px;line-height:19px;font-size:12px}
+.cl{position:absolute;top:30px;left:50%;transform:translateX(-50%);font-size:10px;font-weight:800;line-height:1;padding:3px 5px;border-radius:6px;background:#fff;color:#1a2230;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.35);pointer-events:none}
+#map.lo .cl{display:none}
+.cwrap{position:relative;width:40px;height:48px}
+.cwrap .cl{top:44px}
+.cwrap .star{top:-4px;right:-2px}
+.cpin{position:absolute;left:5px;top:2px;width:30px;height:30px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#ff6b2c;border:3px solid #fff;box-shadow:-2px 3px 6px rgba(0,0,0,.35);display:grid;place-items:center;transform-origin:50% 50%}
+.cpin.later{background:#2ea8ff}.cpin.past{background:#9aa4ae}
+.cpin span{transform:rotate(45deg);display:grid;place-items:center;color:#fff;font-weight:900;font-size:13px;font-family:"Gothic A1",sans-serif}
+.cpin.bn{animation:bnc .6s ease}
+@keyframes bnc{0%,100%{translate:0 0}30%{translate:0 -12px}55%{translate:0 0}75%{translate:0 -5px}}
+.cclu{width:44px;height:38px;border-radius:14px;display:grid;place-items:center;font-weight:900;font-size:15px;color:#fff;background:#ff6b2c;border:3px solid #fff;box-shadow:0 3px 8px rgba(0,0,0,.3)}
+.cclu.cool{background:#2ea8ff}
+.cclu::after{content:"";position:absolute;left:50%;bottom:-9px;transform:translateX(-50%);border:6px solid transparent;border-top:7px solid #fff}
 #map[class*=th-]::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:450}
 #map.th-fantasy::after{background:radial-gradient(ellipse at center,transparent 55%,rgba(90,55,20,.45) 100%)}
 #map.th-cyber::after{background:repeating-linear-gradient(0deg,rgba(0,229,255,.07) 0 1px,transparent 1px 44px),repeating-linear-gradient(90deg,rgba(0,229,255,.07) 0 1px,transparent 1px 44px),radial-gradient(ellipse at center,transparent 60%,rgba(255,43,214,.15) 100%)}
@@ -580,6 +597,7 @@ async function setBase(n){
   $('map').classList.remove(...Object.values(THEMES).map(t=>'th-'+t.css));
   if(THEMES[n]&&!esriMode)$('map').classList.add('th-'+THEMES[n].css);
   document.querySelectorAll('.basemap button').forEach(x=>x.setAttribute('aria-pressed',x.textContent===n));
+  if(lastList.length)drawMarkers(lastList);
   return l;
 }
 setBase(base).then(l=>{
@@ -597,9 +615,11 @@ const BM=L.Control.extend({options:{position:'topright'},onAdd(){
 }});
 new BM().addTo(map);
 const cluster=L.markerClusterGroup({showCoverageOnHover:false,maxClusterRadius:45,spiderfyOnMaxZoom:false,
-  iconCreateFunction:c=>{const ms=c.getAllChildMarkers();const hot=ms.some(m=>m.options.urg==='hot');const n=ms.reduce((s,m)=>s+m.options.n,0);
-    return L.divIcon({html:`<div class="clu ${hot?'':'cool'}">${n}</div>`,className:'',iconSize:[40,40]})}});
+  iconCreateFunction:c=>{const ms=c.getAllChildMarkers();const hot=ms.some(m=>m.options.urg==='hot');const n=ms.reduce((s,m)=>s+m.options.n,0);const st=ms.some(m=>m.options.joined)?STAR:'';
+    if(base==='캐주얼')return L.divIcon({html:`<div class="cclu ${hot?'':'cool'}">${n}${st}</div>`,className:'',iconSize:[44,44]});
+    return L.divIcon({html:`<div class="clu ${hot?'':'cool'}">${n}${st}</div>`,className:'',iconSize:[40,40]})}});
 map.addLayer(cluster);
+const zcls=()=>$('map').classList.toggle('lo',map.getZoom()<9);map.on('zoomend',zcls);zcls();
 
 function popupHTML(list){
   if(list.length>1){
@@ -685,6 +705,8 @@ function boardHTML(rows,side,pdf){
     return `<tr><td><b>${f.md}(${f.wd})</b><small>${startTxt(e.start)}</small></td><td>${side?`<button class="evl" data-id="${esc(e.id)}">${esc(e.name)}</button>`:`<b>${esc(e.name)}</b>`}<small>${esc(e.venue||e.region||'')}</small>${side&&myEntry(e.id)?cancelBtn(e.id,'내 참가 취소'):''}</td><td>${groupsHTML(list,side)}</td></tr>`}).join('')}</tbody></table></div>`;
 }
 function renderRoster(){
+  const js=[...new Set(Store.all().map(x=>x.eid))].sort().join();
+  if(js!==[...joinedIds].sort().join()&&lastList.length)setTimeout(()=>drawMarkers(lastList));
   const rows=rosterData();rosterN=rows.reduce((s,r)=>s+r.list.length,0);
   $('rcount').textContent=rosterN?' '+rosterN:'';
   if(!rows.length){$('roster').innerHTML=`<div class="rempty">아직 등록된 참가자가 없어요.<br><b>대회보기</b>에서 대회를 고른 뒤<br><b>참가 등록</b>을 눌러 주세요.<br><button data-go="events">대회보기로 가기</button></div>`;return}
@@ -873,7 +895,13 @@ function setTab(t){
   $('roster').hidden=t!=='roster';$('evtab').hidden=t!=='events';
 }
 
+const STAR='<i class="star" title="우리 회원 참가">★</i>';
+const RUNNER='<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="14.5" cy="4" r="2.2" fill="#fff" stroke="none"/><path d="M8 21l3.2-5.5 2.8 2.4V22M5 11.5l3.5-3 4 1 2.5 3.5 3.5 1M11.2 15.5l1.5-5.5"/></svg>';
+const CL_ORDER=['풀','하프','울트라','트레일','10K','5K'];
+const courseLabel=e=>{const t=CL_ORDER.filter(x=>e.tags.includes(x));return t.length?t[0]+(t.length>1?'+':''):''};
+let joinedIds=new Set(),lastList=[];
 function drawMarkers(list){
+  lastList=list;joinedIds=new Set(Store.all().map(x=>x.eid));
   cluster.clearLayers();markers={};
   const g={};list.filter(e=>e.lat!=null).forEach(e=>(g[e.key]??=[]).push(e));
   Object.entries(g).forEach(([k,es])=>{
@@ -881,9 +909,12 @@ function drawMarkers(list){
     const u=es.some(e=>urg(e)==='hot')?'hot':es.some(e=>urg(e)==='later')?'later':'past';
     const n=es.length;
     // 보이는 점은 작게, 누르는 영역은 40px로 넉넉하게
-    const icon=L.divIcon({className:'',html:`<div class="hit"><div class="pin ${u==='hot'?'':u}${n>1?' multi':''}">${n>1?n:''}</div></div>`,iconSize:[40,40]});
-    const m=L.marker([es[0].lat,es[0].lng],{icon,urg:u,n,keyboard:true,title:es.map(e=>e.name).join(', ')});
-    m.on('click',()=>showEvents(m,es));
+    const joined=es.some(e=>joinedIds.has(e.id)),st=joined?STAR:'',cl=n>1?'':courseLabel(es[0]),lab=cl?`<b class="cl">${esc(cl)}</b>`:'';
+    const icon=base==='캐주얼'
+      ?L.divIcon({className:'',html:`<div class="cwrap"><div class="cpin ${u==='hot'?'':u}"><span>${n>1?n:RUNNER}</span></div>${st}${lab}</div>`,iconSize:[40,48],iconAnchor:[20,46],popupAnchor:[0,-40]})
+      :L.divIcon({className:'',html:`<div class="hit"><div class="pin ${u==='hot'?'':u}${n>1?' multi':''}">${n>1?n:''}${st}</div>${lab}</div>`,iconSize:[40,40]});
+    const m=L.marker([es[0].lat,es[0].lng],{icon,urg:u,n,joined,keyboard:true,title:es.map(e=>e.name).join(', ')});
+    m.on('click',()=>{const c=m.getElement()&&m.getElement().querySelector('.cpin');if(c){c.classList.remove('bn');void c.offsetWidth;c.classList.add('bn')}showEvents(m,es)});
     cluster.addLayer(m);markers[k]=m;
   });
 }
