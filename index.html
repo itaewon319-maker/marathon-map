@@ -287,6 +287,40 @@ button{cursor:pointer}
 @keyframes bnc{0%,100%{translate:0 0}30%{translate:0 -12px}55%{translate:0 0}75%{translate:0 -5px}}
 .cclu{width:44px;height:38px;border-radius:14px;display:grid;place-items:center;font-weight:900;font-size:15px;color:#fff;background:#ff6b2c;border:3px solid #fff;box-shadow:0 3px 8px rgba(0,0,0,.3)}
 .cclu.cool{background:#2ea8ff}
+/* 판타지: 깃발 + 밀랍 도장 */
+.fwrap2{position:relative;width:36px;height:44px}
+.fwrap2 .fl{fill:#b3261e}.fwrap2.later .fl{fill:#2f5d8a}.fwrap2.past .fl{fill:#9c8b74}
+.fwrap2 .star{top:-6px;right:-4px}
+.fwrap2 .cl{top:40px;left:9px;background:#f4e7c3;color:#4a2c12;border:1px solid #8a5a2b}
+.flag{transform-origin:9px 41px}.flag.bn{animation:sway .6s ease}
+@keyframes sway{0%,100%{rotate:0deg}30%{rotate:-10deg}65%{rotate:6deg}}
+.seal{position:relative;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,#d6453b,#8e1c16 70%);box-shadow:0 0 0 3px #8e1c16,0 0 0 5px rgba(142,28,22,.35),0 3px 6px rgba(60,20,10,.5)}
+.seal span{width:30px;height:30px;border-radius:50%;border:1.5px dashed rgba(255,225,200,.7);display:grid;place-items:center;color:#fbe9d0;font-weight:900;font-size:14px;font-family:Georgia,serif}
+.seal.cool{background:radial-gradient(circle at 35% 30%,#4f7fae,#1f3f63 70%);box-shadow:0 0 0 3px #1f3f63,0 0 0 5px rgba(31,63,99,.35),0 3px 6px rgba(20,20,40,.5)}
+.seal.sm{width:30px;height:30px}.seal.sm span{width:22px;height:22px;font-size:12px}
+.seal.later{background:radial-gradient(circle at 35% 30%,#4f7fae,#1f3f63 70%);box-shadow:0 0 0 2px #1f3f63,0 3px 6px rgba(20,20,40,.5)}
+.seal.past{background:radial-gradient(circle at 35% 30%,#a89a86,#6d604f 70%);box-shadow:0 0 0 2px #6d604f}
+.seal .star{top:-8px;right:-8px}
+.th-fantasy .cl{background:#f4e7c3;color:#4a2c12;border:1px solid #8a5a2b}
+/* 사이버: 네온 마름모 + 퍼지는 링 + 육각형 묶음 */
+.dia{position:relative;width:16px;height:16px;display:grid;place-items:center}
+.dia::before{content:"";position:absolute;inset:0;transform:rotate(45deg);border:2px solid #ff2bd6;background:#ff2bd633;box-shadow:0 0 8px #ff2bd6,inset 0 0 5px #ff2bd6}
+.dia::after{content:"";position:absolute;inset:-2px;transform:rotate(45deg);border:1.5px solid #ff2bd6;animation:ping 1.8s ease-out infinite}
+.dia.later::before{border-color:#00e5ff;background:#00e5ff22;box-shadow:0 0 8px #00e5ff,inset 0 0 5px #00e5ff}.dia.later::after{border-color:#00e5ff}
+.dia.past::before{border-color:#5b6b7a;background:#5b6b7a33;box-shadow:none}.dia.past::after{display:none}
+.dia.multi{width:24px;height:24px}
+.dia span{position:relative;color:#fff;font-weight:900;font-size:11px;text-shadow:0 0 4px #000}
+.dia .star{top:-12px;right:-12px}
+@keyframes ping{0%{opacity:.9;scale:1}100%{opacity:0;scale:2.6}}
+.hexw{position:relative;width:46px;height:46px;filter:drop-shadow(0 0 6px #ff2bd6)}
+.hexw.cool{filter:drop-shadow(0 0 6px #00e5ff)}
+.hex{width:46px;height:46px;clip-path:polygon(25% 4%,75% 4%,100% 50%,75% 96%,25% 96%,0 50%);background:#ff2bd6;display:grid;place-items:center}
+.hexw.cool .hex{background:#00e5ff}
+.hex span{width:40px;height:40px;clip-path:polygon(25% 4%,75% 4%,100% 50%,75% 96%,25% 96%,0 50%);background:#070b16;display:grid;place-items:center;color:#fff;font-weight:900;font-size:14px;text-shadow:0 0 6px #ff2bd6}
+.hexw.cool .hex span{text-shadow:0 0 6px #00e5ff}
+.hexw .star{top:-4px;right:-4px}
+.th-cyber .cl{background:#070b16;color:#7ff6ff;border:1px solid #00e5ff;box-shadow:0 0 6px #00e5ff88}
+@media(prefers-reduced-motion:reduce){.dia::after{animation:none;display:none}}
 .cclu::after{content:"";position:absolute;left:50%;bottom:-9px;transform:translateX(-50%);border:6px solid transparent;border-top:7px solid #fff}
 #map[class*=th-]::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:450}
 #map.th-fantasy::after{background:radial-gradient(ellipse at center,transparent 55%,rgba(90,55,20,.45) 100%)}
@@ -617,6 +651,8 @@ new BM().addTo(map);
 const cluster=L.markerClusterGroup({showCoverageOnHover:false,maxClusterRadius:45,spiderfyOnMaxZoom:false,
   iconCreateFunction:c=>{const ms=c.getAllChildMarkers();const hot=ms.some(m=>m.options.urg==='hot');const n=ms.reduce((s,m)=>s+m.options.n,0);const st=ms.some(m=>m.options.joined)?STAR:'';
     if(base==='캐주얼')return L.divIcon({html:`<div class="cclu ${hot?'':'cool'}">${n}${st}</div>`,className:'',iconSize:[44,44]});
+    if(base==='판타지')return L.divIcon({html:`<div class="seal ${hot?'':'cool'}"><span>${n}</span>${st}</div>`,className:'',iconSize:[44,44]});
+    if(base==='사이버')return L.divIcon({html:`<div class="hexw ${hot?'':'cool'}"><div class="hex"><span>${n}</span></div>${st}</div>`,className:'',iconSize:[46,46]});
     return L.divIcon({html:`<div class="clu ${hot?'':'cool'}">${n}${st}</div>`,className:'',iconSize:[40,40]})}});
 map.addLayer(cluster);
 const zcls=()=>$('map').classList.toggle('lo',map.getZoom()<9);map.on('zoomend',zcls);zcls();
@@ -897,6 +933,7 @@ function setTab(t){
 
 const STAR='<i class="star" title="우리 회원 참가">★</i>';
 const RUNNER='<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="14.5" cy="4" r="2.2" fill="#fff" stroke="none"/><path d="M8 21l3.2-5.5 2.8 2.4V22M5 11.5l3.5-3 4 1 2.5 3.5 3.5 1M11.2 15.5l1.5-5.5"/></svg>';
+const FLAG='<svg class="flag" viewBox="0 0 36 44" width="36" height="44"><ellipse cx="9" cy="41" rx="6" ry="2.2" fill="rgba(60,35,10,.35)"/><path d="M9 41V4" stroke="#4a2c12" stroke-width="2.6" stroke-linecap="round"/><path class="fl" d="M10 5c6-2 10 3 16 1 2-.6 4-1.6 6-2-1.5 4-1.5 8 0 12-5 1.8-9-2.5-15-.5-2.4.8-4.6 1.6-7 2z" stroke="#4a2c12" stroke-width="1.6" stroke-linejoin="round"/><circle cx="9" cy="4" r="2.4" fill="#d9a441" stroke="#4a2c12" stroke-width="1.2"/></svg>';
 const CL_ORDER=['풀','하프','울트라','트레일','10K','5K'];
 const courseLabel=e=>{const t=CL_ORDER.filter(x=>e.tags.includes(x));return t.length?t[0]+(t.length>1?'+':''):''};
 let joinedIds=new Set(),lastList=[];
@@ -910,11 +947,17 @@ function drawMarkers(list){
     const n=es.length;
     // 보이는 점은 작게, 누르는 영역은 40px로 넉넉하게
     const joined=es.some(e=>joinedIds.has(e.id)),st=joined?STAR:'',cl=n>1?'':courseLabel(es[0]),lab=cl?`<b class="cl">${esc(cl)}</b>`:'';
+    const uc=u==='hot'?'':u;
     const icon=base==='캐주얼'
-      ?L.divIcon({className:'',html:`<div class="cwrap"><div class="cpin ${u==='hot'?'':u}"><span>${n>1?n:RUNNER}</span></div>${st}${lab}</div>`,iconSize:[40,48],iconAnchor:[20,46],popupAnchor:[0,-40]})
-      :L.divIcon({className:'',html:`<div class="hit"><div class="pin ${u==='hot'?'':u}${n>1?' multi':''}">${n>1?n:''}${st}</div>${lab}</div>`,iconSize:[40,40]});
+      ?L.divIcon({className:'',html:`<div class="cwrap"><div class="cpin ${uc}"><span>${n>1?n:RUNNER}</span></div>${st}${lab}</div>`,iconSize:[40,48],iconAnchor:[20,46],popupAnchor:[0,-40]})
+      :base==='판타지'
+      ?(n>1?L.divIcon({className:'',html:`<div class="hit"><div class="seal sm ${uc}"><span>${n}</span>${st}</div>${lab}</div>`,iconSize:[40,40]})
+           :L.divIcon({className:'',html:`<div class="fwrap2 ${uc}">${FLAG}${st}${lab}</div>`,iconSize:[36,44],iconAnchor:[9,41],popupAnchor:[6,-36]}))
+      :base==='사이버'
+      ?L.divIcon({className:'',html:`<div class="hit"><div class="dia ${uc}${n>1?' multi':''}"><span>${n>1?n:''}</span>${st}</div>${lab}</div>`,iconSize:[40,40]})
+      :L.divIcon({className:'',html:`<div class="hit"><div class="pin ${uc}${n>1?' multi':''}">${n>1?n:''}${st}</div>${lab}</div>`,iconSize:[40,40]});
     const m=L.marker([es[0].lat,es[0].lng],{icon,urg:u,n,joined,keyboard:true,title:es.map(e=>e.name).join(', ')});
-    m.on('click',()=>{const c=m.getElement()&&m.getElement().querySelector('.cpin');if(c){c.classList.remove('bn');void c.offsetWidth;c.classList.add('bn')}showEvents(m,es)});
+    m.on('click',()=>{const c=m.getElement()&&m.getElement().querySelector('.cpin,.flag');if(c){c.classList.remove('bn');void c.offsetWidth;c.classList.add('bn')}showEvents(m,es)});
     cluster.addLayer(m);markers[k]=m;
   });
 }
