@@ -271,6 +271,10 @@ button{cursor:pointer}
 .leaflet-control-attribution{background:rgba(14,17,22,.7)!important;color:var(--mute)}
 .leaflet-control-attribution a{color:var(--mute)}
 .hit{width:40px;height:40px;display:grid;place-items:center}
+#map[class*=th-]::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:450}
+#map.th-fantasy::after{background:radial-gradient(ellipse at center,transparent 55%,rgba(90,55,20,.45) 100%)}
+#map.th-cyber::after{background:repeating-linear-gradient(0deg,rgba(0,229,255,.07) 0 1px,transparent 1px 44px),repeating-linear-gradient(90deg,rgba(0,229,255,.07) 0 1px,transparent 1px 44px),radial-gradient(ellipse at center,transparent 60%,rgba(255,43,214,.15) 100%)}
+#map.th-casual::after{box-shadow:inset 0 0 0 6px rgba(255,255,255,.35)}
 #toggle,#detail{display:none}
 #detail .back{min-height:40px;font-size:14px;margin-bottom:12px}
 @media(max-width:820px){
@@ -513,20 +517,82 @@ const mkBase=s=>{const l=L.maplibreGL({style:`https://tiles.openfreemap.org/styl
 const hasGL=(()=>{try{const c=document.createElement('canvas');return !!(window.maplibregl&&L.maplibreGL&&(c.getContext('webgl2')||c.getContext('webgl')))}catch(_){return false}})();
 const ESRI='Tiles &copy; Esri &mdash; Esri, HERE, Garmin, &copy; OpenStreetMap';
 const esri=(b,r)=>L.layerGroup([L.tileLayer(`https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/${b}/MapServer/tile/{z}/{y}/{x}`,{attribution:ESRI,maxZoom:16}),L.tileLayer(`https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/${r}/MapServer/tile/{z}/{y}/{x}`,{maxZoom:16})]);
-const bases=hasGL?{'다크':mkBase('dark'),'라이트':mkBase('positron')}:{'다크':esri('World_Dark_Gray_Base','World_Dark_Gray_Reference'),'라이트':esri('World_Light_Gray_Base','World_Light_Gray_Reference')};
-let base='다크';bases[base].addTo(map);
-if(hasGL){
-  // 벡터 지도가 8초 안에 그려지지 않으면 Esri 래스터 지도로 바꿉니다.
-  const gl=bases['다크'].getMaplibreMap&&bases['다크'].getMaplibreMap();
-  let ok=false;gl&&gl.once('load',()=>ok=true);
-  setTimeout(()=>{if(ok)return;console.warn('vector map failed, using Esri');Object.values(bases).forEach(l=>map.removeLayer(l));
-    bases['다크']=esri('World_Dark_Gray_Base','World_Dark_Gray_Reference');bases['라이트']=esri('World_Light_Gray_Base','World_Light_Gray_Reference');bases[base].addTo(map)},8000);
+// ---------- 지도 모양: 다크·라이트 + 게임풍 3가지(판타지·캐주얼·사이버) ----------
+// 게임풍은 OpenFreeMap positron 스타일을 받아 색·선·글씨를 바꿔서 만듭니다.
+const THEMES={
+  '판타지':{bg:'#ead9b0',water:'#a6c6bd',wline:'#6f9c98',park:'#cdc58c',wood:'#b7b477',res:'#e3cf9d',bld:'#d6bd8a',road:'#9a6b3f',minor:'#ad8256',rcase:'#ead9b0',motor:'#7a3e1d',mcase:'#f1e2bb',rail:'#6b4a2b',bound:'#8a4b2a',dash:[3,2],text:'#4a2c12',halo:'#f4e7c3',wtext:'#2f5d63',font:'Noto Sans Italic',ne:true,w:1,css:'fantasy'},
+  '캐주얼':{bg:'#a8dd7e',water:'#5bbcff',wline:'#3a9be0',park:'#8fd067',wood:'#6dbb4f',res:'#bfe59b',bld:'#f3dcaa',road:'#ffffff',minor:'#ffffff',rcase:'#6f9f4e',motor:'#ffd54a',mcase:'#c4891a',rail:'#8d6e63',bound:'#ffffff',dash:[2,1.5],text:'#ffffff',halo:'#2e4d1d',haloW:2.2,wtext:'#ffffff',whalo:'#1f6fae',font:'Noto Sans Bold',w:1.4,css:'casual'},
+  '사이버':{bg:'#04060c',water:'#06182a',wline:'#0b3a5c',park:'#061410',wood:'#061410',res:'#080d18',bld:'#0c1426',road:'#00d5ee',minor:'#0b5f6e',motor:'#ff2bd6',rail:'#7c4dff',bound:'#ff2bd6',dash:[1,2],text:'#7ff6ff',halo:'#04060c',wtext:'#3fa9ff',font:'Noto Sans Bold',w:0.7,glow:true,css:'cyber'}};
+function themeStyle(src,t){
+  const s=JSON.parse(JSON.stringify(src));
+  const sc=(v,k)=>typeof v==='number'?v*k:v&&v.stops?{...v,stops:v.stops.map(([z,x])=>[z,typeof x==='number'?x*k:x])}:Array.isArray(v)&&v[0]==='interpolate'?v.map((x,i)=>i>=4&&i%2===0&&typeof x==='number'?x*k:x):v;
+  s.layers=s.layers.filter(l=>!/shield|aeroway/.test(l.id));
+  if(t.ne)s.layers.splice(1,0,{id:'ne_relief',type:'raster',source:'ne2_shaded',maxzoom:10,paint:{'raster-opacity':0.45,'raster-saturation':-0.7,'raster-hue-rotate':25,'raster-brightness-min':0.25}});
+  s.layers.forEach(l=>{
+    const id=l.id,p=l.paint=l.paint||{},cas=/casing/.test(id);
+    if(l.type==='background')p['background-color']=t.bg;
+    else if(id==='water')p['fill-color']=t.water;
+    else if(id==='park')p['fill-color']=t.park;
+    else if(id==='landcover_wood')p['fill-color']=t.wood;
+    else if(id==='landuse_residential')p['fill-color']=t.res;
+    else if(/landcover_(ice|glacier)/.test(id))p['fill-color']=t.bg;
+    else if(id==='building'){p['fill-color']=t.bld;p['fill-outline-color']=t.bld}
+    else if(l.type==='line'){
+      if(/waterway/.test(id))p['line-color']=t.wline;
+      else if(/boundary/.test(id)){p['line-color']=t.bound;p['line-dasharray']=t.dash;p['line-opacity']=0.8}
+      else if(/rail/.test(id))p['line-color']=t.rail;
+      else{
+        const mw=/motorway/.test(id),mn=/minor|path|pier/.test(id),col=mw?t.motor:mn?t.minor:t.road;
+        if(t.glow){p['line-color']=col;if(cas){p['line-opacity']=0.25;p['line-blur']=3}}
+        else p['line-color']=cas?(mw?t.mcase:t.rcase):col;
+        if(/subtle/.test(id))p['line-opacity']=0.6;
+        if(p['line-width']!=null&&!mn)p['line-width']=sc(p['line-width'],t.w);
+      }
+    }else if(l.type==='symbol'){
+      const w=/^water/.test(id);
+      p['text-color']=w?t.wtext:t.text;p['text-halo-color']=w?(t.whalo||t.halo):t.halo;p['text-halo-width']=t.haloW||1.5;p['text-halo-blur']=0.5;
+      if(/^label_/.test(id)&&l.layout)l.layout['text-font']=[t.font];
+    }
+  });
+  return s;
 }
+const mkGL=style=>{const l=L.maplibreGL({style,attribution:ATTR});l.on('add',()=>korean(l.getMaplibreMap()));return l};
+let posP=null,esriMode=!hasGL;
+const esriBase=n=>n==='라이트'||n==='캐주얼'||n==='판타지'?esri('World_Light_Gray_Base','World_Light_Gray_Reference'):esri('World_Dark_Gray_Base','World_Dark_Gray_Reference');
+const bases={};
+async function getBase(n){
+  if(bases[n])return bases[n];
+  if(esriMode)return bases[n]=esriBase(n);
+  if(n==='다크')return bases[n]=mkBase('dark');
+  if(n==='라이트')return bases[n]=mkBase('positron');
+  posP=posP||fetch('https://tiles.openfreemap.org/styles/positron').then(r=>r.json());
+  return bases[n]=mkGL(themeStyle(await posP,THEMES[n]));
+}
+const BASE_NAMES=['다크','라이트',...Object.keys(THEMES)];
+let base=BASE_NAMES.includes(localStorage.getItem('mm_base'))?localStorage.getItem('mm_base'):'다크',baseSeq=0;
+async function setBase(n){
+  const seq=++baseSeq;let l;
+  try{l=await getBase(n)}catch(e){console.error(e);l=await getBase('다크');n='다크'}
+  if(seq!==baseSeq)return;
+  Object.values(bases).forEach(x=>{if(x!==l&&map.hasLayer(x))map.removeLayer(x)});
+  if(!map.hasLayer(l))l.addTo(map);
+  base=n;localStorage.setItem('mm_base',n);
+  $('map').classList.remove(...Object.values(THEMES).map(t=>'th-'+t.css));
+  if(THEMES[n]&&!esriMode)$('map').classList.add('th-'+THEMES[n].css);
+  document.querySelectorAll('.basemap button').forEach(x=>x.setAttribute('aria-pressed',x.textContent===n));
+  return l;
+}
+setBase(base).then(l=>{
+  if(esriMode||!l||!l.getMaplibreMap)return;
+  // 벡터 지도가 8초 안에 그려지지 않으면 Esri 래스터 지도로 바꿉니다.
+  const gl=l.getMaplibreMap();let ok=false;gl&&(gl.loaded()?ok=true:gl.once('load',()=>ok=true));
+  setTimeout(()=>{if(ok)return;console.warn('vector map failed, using Esri');esriMode=true;Object.values(bases).forEach(x=>map.removeLayer(x));Object.keys(bases).forEach(k=>delete bases[k]);setBase(base)},8000);
+});
 const BM=L.Control.extend({options:{position:'topright'},onAdd(){
   const d=L.DomUtil.create('div','basemap leaflet-bar');
-  d.innerHTML=Object.keys(bases).map(k=>`<button aria-pressed="${k===base}">${k}</button>`).join('');
+  d.innerHTML=BASE_NAMES.map(k=>`<button aria-pressed="${k===base}">${k}</button>`).join('');
   L.DomEvent.disableClickPropagation(d);
-  d.onclick=e=>{const b=e.target.closest('button');if(!b||b.textContent===base)return;map.removeLayer(bases[base]);base=b.textContent;bases[base].addTo(map);[...d.children].forEach(x=>x.setAttribute('aria-pressed',x===b))};
+  d.onclick=e=>{const b=e.target.closest('button');if(b&&b.textContent!==base)setBase(b.textContent)};
   return d;
 }});
 new BM().addTo(map);
