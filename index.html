@@ -63,8 +63,18 @@ button{cursor:pointer}
 .pk footer{display:flex;gap:8px;padding:14px 16px 16px}
 .pk footer button{flex:1;min-height:42px;font-size:14px}
 .pkgrid.wide button{text-align:left;padding:8px 10px;min-height:38px;line-height:1.35}
-.rfbar{margin:0 0 8px}
-.rfbar .pick{background:var(--card)}
+.rcnt{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 0 10px}
+.rfbtn{display:flex;align-items:center;gap:6px;font-weight:700;min-height:36px;padding:0 14px;border-radius:99px;background:var(--card)}
+.rfbtn::after{content:"▾";font-size:11px;color:var(--mute)}
+.rfbtn[aria-expanded=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.rfbtn[aria-expanded=true]::after{content:"▴";color:var(--bg)}
+.rfbtn b{background:var(--hot);color:#fff;border-radius:99px;font-size:12px;min-width:20px;height:20px;display:grid;place-items:center;padding:0 6px}
+.rfall{min-height:32px;font-size:12px;padding:0 10px;background:transparent;color:var(--mute)}
+.rfpanel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 12px 0;margin-bottom:10px}
+.rfpanel[hidden]{display:none}
+.rfpanel .fhead button{min-height:30px;font-size:12px;padding:0 10px;background:transparent;color:var(--mute)}
+.rfbar{margin:0 0 12px}
+.rfbar .pick{background:var(--panel)}
 .rfreset{display:flex;justify-content:flex-end;margin:-2px 0 8px}
 .rfreset button{min-height:28px;font-size:12px;padding:0 10px;border-radius:99px;background:transparent;color:var(--mute)}
 .pk .pkok{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:800}
@@ -778,10 +788,14 @@ function rosterData(){
   return rosterAll().filter(r=>(!RF.ryear.size||RF.ryear.has(r.e.date.slice(0,4)))&&(!RF.rmonth.size||RF.rmonth.has(String(+r.e.date.slice(5,7))))&&(!RF.revent.size||RF.revent.has(r.e.id)))
     .map(r=>RF.rname.size||RF.rteam.size?{...r,list:r.list.filter(x=>(!RF.rteam.size||RF.rteam.has(x.team))&&(!RF.rname.size||RF.rname.has(x.team+'|'+x.name)))}:r).filter(r=>r.list.length);
 }
+let rfOpen=false;
 function rfBarHTML(){
   const lab=(g,v)=>(RPICKS[g].o().find(x=>x[0]===v)||[,v.split('|').pop()])[1];
-  return `<div class="pickrow rfbar">${Object.keys(RPICKS).map(g=>{const v=[...RF[g]].map(x=>lab(g,x));
-    return `<button class="pick${v.length?' on':''}" data-pick="${g}"><small>${RPICKS[g].t}</small><b>${v.length?esc(v.length>1?(g==='revent'?v[0].replace(/^\S+\s/,''):v[0])+' 외 '+(v.length-1):(g==='revent'?v[0].replace(/^\S+\s/,''):v[0])):'전체'}</b></button>`}).join('')}</div>${rfN()?'<div class="rfreset"><button type="button" data-rfclear>필터 초기화</button></div>':''}`;
+  const n=rfN(),short=(g,x)=>g==='revent'?x.replace(/^\S+\s/,''):x;
+  const chips=Object.keys(RPICKS).flatMap(g=>[...RF[g]].map(v=>`<button type="button" data-rfg="${g}" data-v="${esc(v)}" aria-label="${esc(short(g,lab(g,v)))} 필터 빼기">${esc(short(g,lab(g,v)))} ✕</button>`)).join('');
+  return `<div class="rcnt"><button type="button" class="rfbtn" aria-expanded="${rfOpen}">필터${n?` <b>${n}</b>`:''}</button>${n?'<button type="button" class="rfall" data-rfclear>전체 초기화</button>':''}</div>
+  <div class="rfpanel"${rfOpen?'':' hidden'}><div class="fhead"><span>여러 개 선택할 수 있어요</span>${n?'<button type="button" data-rfclear>선택 해제</button>':''}</div><div class="pickrow rfbar">${Object.keys(RPICKS).map(g=>{const v=[...RF[g]].map(x=>lab(g,x));
+    return `<button class="pick${v.length?' on':''}" data-pick="${g}"><small>${RPICKS[g].t}</small><b>${v.length?esc(v.length>1?(g==='revent'?v[0].replace(/^\S+\s/,''):v[0])+' 외 '+(v.length-1):(g==='revent'?v[0].replace(/^\S+\s/,''):v[0])):'전체'}</b></button>`}).join('')}</div></div><div class="active rfchips">${chips}</div>`;
 }
 function renderRoster(){
   const js=[...new Set(Store.all().map(x=>x.eid))].sort().join();
@@ -1229,6 +1243,7 @@ async function selftest(){
     const fe=ev.filter(x=>dday(x)>=5).slice(0,2),mk=(id,e,name,team,course)=>Store.add({id,eid:e.id,name,team,course,ts:1,ev:{id:e.id,name:e.name,date:e.date,start:'',region:e.region,venue:''}});
     mk('f1',fe[0],'가','옥수수','풀');mk('f2',fe[0],'나','살방','10K');mk('f3',fe[1],'가','옥수수','하프');renderRoster();setTab('roster');
     const trs=()=>$('roster').querySelectorAll('.bd.side tbody tr').length;
+    out.push('rfPanelHidden:'+$('roster').querySelector('.rfpanel').hidden);$('roster').querySelector('.rfbtn').click();
     out.push('rfBar:'+[...$('roster').querySelectorAll('.rfbar .pick small')].map(x=>x.textContent).join('/')+' rows='+trs());
     $('roster').querySelector('[data-pick=rname]').click();$('pk-grid').querySelector('[data-v="옥수수|가"]').click();$('picker').querySelector('.pkok').click();
     out.push('rfName: rows='+trs()+' names='+[...$('roster').querySelectorAll('.bd .who')].map(x=>x.textContent).join(',')+' label='+$('roster').querySelector('[data-pick=rname] b').textContent+' tabCount='+$('rcount').textContent);
@@ -1372,6 +1387,8 @@ function init(data){
     if(e.target.closest('[data-go]'))return setTab('events');
     const pk=e.target.closest('[data-pick]');if(pk)return openPicker(pk.dataset.pick);
     if(e.target.closest('[data-rfclear]')){for(const g in RF)RF[g].clear();return renderRoster()}
+    if(e.target.closest('.rfbtn')){rfOpen=!rfOpen;return renderRoster()}
+    const rc=e.target.closest('[data-rfg]');if(rc){RF[rc.dataset.rfg].delete(rc.dataset.v);return renderRoster()}
     if(e.target.closest('[data-board]'))return openBoard();
     const pb=e.target.closest('[data-pdf]');if(pb)return exportPDF(pb);
     const l=e.target.closest('.evl');if(l){const x=findEv(l.dataset.id);if(x)openEvent(x);return}
