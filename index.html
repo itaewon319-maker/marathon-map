@@ -174,6 +174,8 @@ button{cursor:pointer}
 .plist .none{cursor:default;color:var(--mute)}
 .paddr{font-size:12px;color:var(--ok)}.paddr:empty{display:none}
 .t-my{background:#ff5a1f33;color:#ffb08f}
+#mpwbox{position:fixed;inset:0;z-index:3500;background:rgba(5,7,10,.82);display:grid;place-items:center;padding:20px}
+#mpwbox[hidden]{display:none}
 #rosted{position:fixed;inset:0;z-index:3000;background:rgba(5,7,10,.82);display:grid;place-items:center;padding:20px;overflow:auto}
 #rosted[hidden]{display:none}
 .re{max-width:440px}
@@ -379,7 +381,6 @@ button{cursor:pointer}
 <p>로그인하면 대회에 참가 등록할 수 있어요.</p>
 <div class="lfield">소속<div class="tsel" role="group" aria-label="소속 선택"><button type="button" data-t="옥수수" aria-pressed="false">옥수수</button><button type="button" data-t="살방" aria-pressed="false">살방</button><button type="button" data-t="꼬비단" aria-pressed="false">꼬비단</button></div></div>
 <label>이름<input name="uname" maxlength="12" autocomplete="username"></label>
-<label class="mpw" hidden>Master 비밀번호<input name="mpw" type="password" autocomplete="current-password"></label>
 <div class="lerr" aria-live="polite"></div>
 <button type="submit" class="lgo">들어가기</button>
 <button type="button" class="lskip">로그인 없이 둘러보기</button>
@@ -398,6 +399,14 @@ button{cursor:pointer}
 </dl>
 <div class="lerr" aria-live="polite"></div>
 <button type="submit" class="lgo" id="ae-go">등록하기</button>
+<button type="button" class="lskip">취소</button>
+</form></div>
+<div id="mpwbox" hidden><form class="lg mpwf" novalidate>
+<h2>Master 비밀번호</h2>
+<p>관리자 비밀번호를 입력해 주세요.</p>
+<input name="mpw" type="password" autocomplete="current-password" aria-label="Master 비밀번호">
+<div class="lerr" aria-live="polite"></div>
+<button type="submit" class="lgo">확인</button>
 <button type="button" class="lskip">취소</button>
 </form></div>
 <div id="rosted" hidden><form class="lg re" novalidate>
@@ -523,7 +532,7 @@ const tmc=t=>{const i=TEAMS.indexOf(t);return i<0?'':' tm'+i};
 const Auth={get(){try{return JSON.parse(localStorage.getItem('mm_user'))}catch(_){return null}},
   set(u){u?localStorage.setItem('mm_user',JSON.stringify(u)):localStorage.removeItem('mm_user')}};
 // Master: 비밀번호를 맞히면 참가 명단을 고칠 수 있습니다. (코드에는 비밀번호의 해시만 둡니다)
-const MASTER_HASH='e22916d690fa1fd4c70dd226f73aaf0d85e0746a86a0a0659c0306a8729efb7c';
+const MASTER_HASH='83125cdd8b11c055a37193b419cc2f76ed36ceca8c10fb89986478e2035ee608';
 const isMasterName=n=>/^master$/i.test(n);
 const isMaster=()=>{const u=Auth.get();return !!(u&&u.master)};
 const sha256=async t=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)))].map(b=>b.toString(16).padStart(2,'0')).join('');
@@ -805,7 +814,7 @@ function renderMe(){
     :`<span>둘러보는 중</span><button data-login>로그인</button>`;
 }
 function openLogin(){
-  const f=$('login').querySelector('form');f.reset();f.querySelector('.mpw').hidden=true;f.querySelector('.lfield').style.opacity='';f.querySelector('.lerr').textContent='';
+  const f=$('login').querySelector('form');f.reset();f.querySelector('.lerr').textContent='';
   f.querySelectorAll('.tsel button').forEach(b=>b.setAttribute('aria-pressed','false'));
   $('login').hidden=false;
 }
@@ -814,20 +823,29 @@ function afterAuth(){
   refreshJoins();
   setSheet($('side').classList.contains('open'),$('side').classList.contains('dmode'));
 }
+function openMasterPw(){
+  const b=$('mpwbox'),f=b.querySelector('form');f.reset();f.querySelector('.lerr').textContent='';b.hidden=false;setTimeout(()=>f.elements['mpw'].focus(),30);
+}
+function initMasterPw(){
+  const b=$('mpwbox'),f=b.querySelector('form'),err=f.querySelector('.lerr');
+  f.querySelector('.lskip').onclick=()=>b.hidden=true;
+  f.onsubmit=e=>{
+    e.preventDefault();const pw=f.elements['mpw'].value;if(!pw)return err.textContent='비밀번호를 입력해 주세요.';
+    sha256('mm-master-v1:'+pw).then(h=>{
+      if(h!==MASTER_HASH){err.textContent='비밀번호가 맞지 않아요.';f.elements['mpw'].select();return}
+      Auth.set({team:'',name:'Master',master:true});b.hidden=true;$('login').hidden=true;afterAuth();
+    });
+  };
+}
 function initLogin(){
+  initMasterPw();
   const box=$('login'),f=box.querySelector('form'),err=f.querySelector('.lerr');
-  f.elements['uname'].addEventListener('input',()=>{if(!isMasterName(f.elements['uname'].value.trim())){f.querySelector('.mpw').hidden=true;f.querySelector('.lfield').style.opacity=''}});
   f.querySelector('.tsel').onclick=e=>{const b=e.target.closest('button');if(b)f.querySelectorAll('.tsel button').forEach(x=>x.setAttribute('aria-pressed',x===b))};
   f.querySelector('.lskip').onclick=()=>{sessionStorage.setItem('mm_guest','1');box.hidden=true};
   f.onsubmit=e=>{
     e.preventDefault();
     const tb=f.querySelector('.tsel [aria-pressed=true]'),team=tb?tb.dataset.t:'',name=f.elements['uname'].value.trim();
-    if(isMasterName(name)){
-      const pb=f.querySelector('.mpw');if(pb.hidden){pb.hidden=false;f.querySelector('.lfield').style.opacity=.4;err.textContent='';setTimeout(()=>f.elements['mpw'].focus(),30);return}
-      const pw=f.elements['mpw'].value;if(!pw)return err.textContent='Master 비밀번호를 입력해 주세요.';
-      sha256('mm-master-v1:'+pw).then(h=>{if(h!==MASTER_HASH)return err.textContent='비밀번호가 맞지 않아요.';Auth.set({team:'',name:'Master',master:true});box.hidden=true;afterAuth()});
-      return;
-    }
+    if(isMasterName(name)){err.textContent='';return openMasterPw()}
     if(!team)return err.textContent='소속을 골라 주세요.';
     if(!name)return err.textContent='이름을 입력해 주세요.';
     Auth.set({team,name});box.hidden=true;afterAuth();
@@ -1183,11 +1201,11 @@ async function selftest(){
     Store.add({id:'m1',eid:tev.id,name:'갑',team:'옥수수',course:'풀',ts:1,ev:{id:tev.id,name:tev.name,date:tev.date,start:'',region:tev.region,venue:''}});
     Store.add({id:'m2',eid:tev.id,name:'을',team:'살방',course:'10K',ts:2,ev:{id:tev.id,name:tev.name,date:tev.date,start:'',region:tev.region,venue:''}});
     openLogin();const mf=$('login').querySelector('form');mf.elements['uname'].value='master';mf.elements['uname'].dispatchEvent(new Event('input'));
-    out.push('masterPwHiddenBefore:'+mf.querySelector('.mpw').hidden);mf.requestSubmit();await wait(50);
-    out.push('masterPwShown:'+!mf.querySelector('.mpw').hidden+' notInYet='+!isMaster());
-    mf.elements['mpw'].value='wrong';mf.requestSubmit();await wait(200);out.push('masterWrong:'+mf.querySelector('.lerr').textContent+' notIn='+!isMaster());
-    mf.elements['mpw'].value='master';mf.requestSubmit();await wait(200);
-    out.push('masterIn:'+isMaster()+' me='+$('me').textContent+' modalClosed='+$('login').hidden);
+    out.push('noPwInLogin:'+!mf.querySelector('[type=password]'));mf.requestSubmit();await wait(50);
+    const pf=$('mpwbox').querySelector('form');out.push('pwBoxShown:'+!$('mpwbox').hidden+' notInYet='+!isMaster());
+    pf.elements['mpw'].value='wrong';pf.requestSubmit();await wait(200);out.push('masterWrong:'+pf.querySelector('.lerr').textContent+' notIn='+!isMaster());
+    pf.elements['mpw'].value='76ux-p8sb';pf.requestSubmit();await wait(200);
+    out.push('masterIn:'+isMaster()+' me='+$('me').textContent+' modalClosed='+$('login').hidden+'/'+$('mpwbox').hidden);
     setTab('roster');renderRoster();const rb=$('roster').querySelector(`[data-redit="${tev.id}"]`);out.push('editBtn:'+!!rb);rb.click();
     const rr=()=>[...$('rosted').querySelectorAll('.re-row')];
     out.push('editRows:'+rr().map(r=>r.querySelector('select').value+'/'+r.querySelector('.re-n').value+'/'+r.querySelector('.re-c').value).join(','));
