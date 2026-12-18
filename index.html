@@ -302,29 +302,10 @@ button{cursor:pointer}
 .seal.past{background:radial-gradient(circle at 35% 30%,#a89a86,#6d604f 70%);box-shadow:0 0 0 2px #6d604f}
 .seal .star{top:-8px;right:-8px}
 .th-fantasy .cl{background:#f4e7c3;color:#4a2c12;border:1px solid #8a5a2b}
-/* 사이버: 네온 마름모 + 퍼지는 링 + 육각형 묶음 */
-.dia{position:relative;width:16px;height:16px;display:grid;place-items:center}
-.dia::before{content:"";position:absolute;inset:0;transform:rotate(45deg);border:2px solid #ff2bd6;background:#ff2bd633;box-shadow:0 0 8px #ff2bd6,inset 0 0 5px #ff2bd6}
-.dia::after{content:"";position:absolute;inset:-2px;transform:rotate(45deg);border:1.5px solid #ff2bd6;animation:ping 1.8s ease-out infinite}
-.dia.later::before{border-color:#00e5ff;background:#00e5ff22;box-shadow:0 0 8px #00e5ff,inset 0 0 5px #00e5ff}.dia.later::after{border-color:#00e5ff}
-.dia.past::before{border-color:#5b6b7a;background:#5b6b7a33;box-shadow:none}.dia.past::after{display:none}
-.dia.multi{width:24px;height:24px}
-.dia span{position:relative;color:#fff;font-weight:900;font-size:11px;text-shadow:0 0 4px #000}
-.dia .star{top:-12px;right:-12px}
-@keyframes ping{0%{opacity:.9;scale:1}100%{opacity:0;scale:2.6}}
-.hexw{position:relative;width:46px;height:46px;filter:drop-shadow(0 0 6px #ff2bd6)}
-.hexw.cool{filter:drop-shadow(0 0 6px #00e5ff)}
-.hex{width:46px;height:46px;clip-path:polygon(25% 4%,75% 4%,100% 50%,75% 96%,25% 96%,0 50%);background:#ff2bd6;display:grid;place-items:center}
-.hexw.cool .hex{background:#00e5ff}
-.hex span{width:40px;height:40px;clip-path:polygon(25% 4%,75% 4%,100% 50%,75% 96%,25% 96%,0 50%);background:#070b16;display:grid;place-items:center;color:#fff;font-weight:900;font-size:14px;text-shadow:0 0 6px #ff2bd6}
-.hexw.cool .hex span{text-shadow:0 0 6px #00e5ff}
-.hexw .star{top:-4px;right:-4px}
-.th-cyber .cl{background:#070b16;color:#7ff6ff;border:1px solid #00e5ff;box-shadow:0 0 6px #00e5ff88}
-@media(prefers-reduced-motion:reduce){.dia::after{animation:none;display:none}}
+
 .cclu::after{content:"";position:absolute;left:50%;bottom:-9px;transform:translateX(-50%);border:6px solid transparent;border-top:7px solid #fff}
 #map[class*=th-]::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:450}
 #map.th-fantasy::after{background:radial-gradient(ellipse at center,transparent 55%,rgba(90,55,20,.45) 100%)}
-#map.th-cyber::after{background:repeating-linear-gradient(0deg,rgba(0,229,255,.07) 0 1px,transparent 1px 44px),repeating-linear-gradient(90deg,rgba(0,229,255,.07) 0 1px,transparent 1px 44px),radial-gradient(ellipse at center,transparent 60%,rgba(255,43,214,.15) 100%)}
 #map.th-casual::after{box-shadow:inset 0 0 0 6px rgba(255,255,255,.35)}
 #toggle,#detail{display:none}
 #detail .back{min-height:40px;font-size:14px;margin-bottom:12px}
@@ -568,12 +549,11 @@ const mkBase=s=>{const l=L.maplibreGL({style:`https://tiles.openfreemap.org/styl
 const hasGL=(()=>{try{const c=document.createElement('canvas');return !!(window.maplibregl&&L.maplibreGL&&(c.getContext('webgl2')||c.getContext('webgl')))}catch(_){return false}})();
 const ESRI='Tiles &copy; Esri &mdash; Esri, HERE, Garmin, &copy; OpenStreetMap';
 const esri=(b,r)=>L.layerGroup([L.tileLayer(`https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/${b}/MapServer/tile/{z}/{y}/{x}`,{attribution:ESRI,maxZoom:16}),L.tileLayer(`https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/${r}/MapServer/tile/{z}/{y}/{x}`,{maxZoom:16})]);
-// ---------- 지도 모양: 다크·라이트 + 게임풍 3가지(판타지·캐주얼·사이버) ----------
+// ---------- 지도 모양: 다크 + 게임풍 2가지(판타지·캐주얼) ----------
 // 게임풍은 OpenFreeMap positron 스타일을 받아 색·선·글씨를 바꿔서 만듭니다.
 const THEMES={
   '판타지':{bg:'#ead9b0',water:'#a6c6bd',wline:'#6f9c98',park:'#cdc58c',wood:'#b7b477',res:'#e3cf9d',bld:'#d6bd8a',road:'#9a6b3f',minor:'#ad8256',rcase:'#ead9b0',motor:'#7a3e1d',mcase:'#f1e2bb',rail:'#6b4a2b',bound:'#8a4b2a',dash:[3,2],text:'#4a2c12',halo:'#f4e7c3',wtext:'#2f5d63',font:'Noto Sans Italic',ne:true,w:1,css:'fantasy'},
-  '캐주얼':{bg:'#a8dd7e',water:'#5bbcff',wline:'#3a9be0',park:'#8fd067',wood:'#6dbb4f',res:'#bfe59b',bld:'#f3dcaa',road:'#ffffff',minor:'#ffffff',rcase:'#6f9f4e',motor:'#ffd54a',mcase:'#c4891a',rail:'#8d6e63',bound:'#ffffff',dash:[2,1.5],text:'#ffffff',halo:'#2e4d1d',haloW:2.2,wtext:'#ffffff',whalo:'#1f6fae',font:'Noto Sans Bold',w:1.4,css:'casual'},
-  '사이버':{bg:'#04060c',water:'#06182a',wline:'#0b3a5c',park:'#061410',wood:'#061410',res:'#080d18',bld:'#0c1426',road:'#00d5ee',minor:'#0b5f6e',motor:'#ff2bd6',rail:'#7c4dff',bound:'#ff2bd6',dash:[1,2],text:'#7ff6ff',halo:'#04060c',wtext:'#3fa9ff',font:'Noto Sans Bold',w:0.7,glow:true,css:'cyber'}};
+  '캐주얼':{bg:'#a8dd7e',water:'#5bbcff',wline:'#3a9be0',park:'#8fd067',wood:'#6dbb4f',res:'#bfe59b',bld:'#f3dcaa',road:'#ffffff',minor:'#ffffff',rcase:'#6f9f4e',motor:'#ffd54a',mcase:'#c4891a',rail:'#8d6e63',bound:'#ffffff',dash:[2,1.5],text:'#ffffff',halo:'#2e4d1d',haloW:2.2,wtext:'#ffffff',whalo:'#1f6fae',font:'Noto Sans Bold',w:1.4,css:'casual'}};
 function themeStyle(src,t){
   const s=JSON.parse(JSON.stringify(src));
   const sc=(v,k)=>typeof v==='number'?v*k:v&&v.stops?{...v,stops:v.stops.map(([z,x])=>[z,typeof x==='number'?x*k:x])}:Array.isArray(v)&&v[0]==='interpolate'?v.map((x,i)=>i>=4&&i%2===0&&typeof x==='number'?x*k:x):v;
@@ -609,17 +589,16 @@ function themeStyle(src,t){
 }
 const mkGL=style=>{const l=L.maplibreGL({style,attribution:ATTR});l.on('add',()=>korean(l.getMaplibreMap()));return l};
 let posP=null,esriMode=!hasGL;
-const esriBase=n=>n==='라이트'||n==='캐주얼'||n==='판타지'?esri('World_Light_Gray_Base','World_Light_Gray_Reference'):esri('World_Dark_Gray_Base','World_Dark_Gray_Reference');
+const esriBase=n=>n==='캐주얼'||n==='판타지'?esri('World_Light_Gray_Base','World_Light_Gray_Reference'):esri('World_Dark_Gray_Base','World_Dark_Gray_Reference');
 const bases={};
 async function getBase(n){
   if(bases[n])return bases[n];
   if(esriMode)return bases[n]=esriBase(n);
   if(n==='다크')return bases[n]=mkBase('dark');
-  if(n==='라이트')return bases[n]=mkBase('positron');
   posP=posP||fetch('https://tiles.openfreemap.org/styles/positron').then(r=>r.json());
   return bases[n]=mkGL(themeStyle(await posP,THEMES[n]));
 }
-const BASE_NAMES=['다크','라이트',...Object.keys(THEMES)];
+const BASE_NAMES=['다크',...Object.keys(THEMES)];
 let base=BASE_NAMES.includes(localStorage.getItem('mm_base'))?localStorage.getItem('mm_base'):'다크',baseSeq=0;
 async function setBase(n){
   const seq=++baseSeq;let l;
@@ -652,7 +631,6 @@ const cluster=L.markerClusterGroup({showCoverageOnHover:false,maxClusterRadius:4
   iconCreateFunction:c=>{const ms=c.getAllChildMarkers();const hot=ms.some(m=>m.options.urg==='hot');const n=ms.reduce((s,m)=>s+m.options.n,0);const st=ms.some(m=>m.options.joined)?STAR:'';
     if(base==='캐주얼')return L.divIcon({html:`<div class="cclu ${hot?'':'cool'}">${n}${st}</div>`,className:'',iconSize:[44,44]});
     if(base==='판타지')return L.divIcon({html:`<div class="seal ${hot?'':'cool'}"><span>${n}</span>${st}</div>`,className:'',iconSize:[44,44]});
-    if(base==='사이버')return L.divIcon({html:`<div class="hexw ${hot?'':'cool'}"><div class="hex"><span>${n}</span></div>${st}</div>`,className:'',iconSize:[46,46]});
     return L.divIcon({html:`<div class="clu ${hot?'':'cool'}">${n}${st}</div>`,className:'',iconSize:[40,40]})}});
 map.addLayer(cluster);
 const zcls=()=>$('map').classList.toggle('lo',map.getZoom()<9);map.on('zoomend',zcls);zcls();
@@ -953,8 +931,6 @@ function drawMarkers(list){
       :base==='판타지'
       ?(n>1?L.divIcon({className:'',html:`<div class="hit"><div class="seal sm ${uc}"><span>${n}</span>${st}</div>${lab}</div>`,iconSize:[40,40]})
            :L.divIcon({className:'',html:`<div class="fwrap2 ${uc}">${FLAG}${st}${lab}</div>`,iconSize:[36,44],iconAnchor:[9,41],popupAnchor:[6,-36]}))
-      :base==='사이버'
-      ?L.divIcon({className:'',html:`<div class="hit"><div class="dia ${uc}${n>1?' multi':''}"><span>${n>1?n:''}</span>${st}</div>${lab}</div>`,iconSize:[40,40]})
       :L.divIcon({className:'',html:`<div class="hit"><div class="pin ${uc}${n>1?' multi':''}">${n>1?n:''}${st}</div>${lab}</div>`,iconSize:[40,40]});
     const m=L.marker([es[0].lat,es[0].lng],{icon,urg:u,n,joined,keyboard:true,title:es.map(e=>e.name).join(', ')});
     m.on('click',()=>{const c=m.getElement()&&m.getElement().querySelector('.cpin,.flag');if(c){c.classList.remove('bn');void c.offsetWidth;c.classList.add('bn')}showEvents(m,es)});
