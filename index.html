@@ -410,10 +410,17 @@ button{cursor:pointer}
 @keyframes scpulse{0%{box-shadow:0 0 0 0 rgba(255,122,74,.7)}70%{box-shadow:0 0 0 9px rgba(255,122,74,0)}100%{box-shadow:0 0 0 0 rgba(255,122,74,0)}}
 .sc-top{position:absolute;left:0;right:0;top:0;padding:22px 26px 40px;background:linear-gradient(rgba(20,16,12,.55),transparent);pointer-events:none;transition:opacity .3s}
 .sc-top h1{margin:0;font-size:22px;font-weight:800;letter-spacing:-.01em;text-shadow:0 1px 8px rgba(0,0,0,.4)}.sc-top h1 span{color:#ff7a4a}
-.sc-top p{margin:4px 0 0;font-size:13px;color:#e4d8c4;text-shadow:0 1px 6px rgba(0,0,0,.5)}
+.sc-top p{margin:0;font-size:13px;color:#e4d8c4;text-shadow:0 1px 6px rgba(0,0,0,.5)}
 .sc-skip{position:absolute;right:20px;bottom:20px;background:rgba(28,22,17,.7)!important;border:1px solid rgba(255,236,200,.3)!important;color:#f6efe2!important;border-radius:999px;padding:9px 16px;font-size:13px;backdrop-filter:blur(6px);transition:opacity .3s}
 .sc-tip{position:fixed;z-index:4001;pointer-events:none;padding:6px 10px;border-radius:8px;background:rgba(28,22,17,.85);color:#f6efe2;font-size:12px;transform:translate(14px,14px)}
 #scene.focus .sc-tag,#scene.focus .sc-top,#scene.focus .sc-skip{opacity:0!important;pointer-events:none}
+/* 액자를 누르면: 액자 속으로 확대해 들어간 뒤 지도 앱으로 부드럽게 넘어감 */
+#scene.leaving .sc-tag,#scene.leaving .sc-top,#scene.leaving .sc-skip{opacity:0!important;pointer-events:none;transition:opacity .25s}
+#scene.leaving{pointer-events:none}
+#scene.leaving .sc-map .mi img.ok{opacity:1}
+#scene.leaving .spin{opacity:0;transition:opacity .3s}
+#scene.leaving.out{opacity:0;transition:opacity .45s ease}
+#scene.leaving .sc-stage{transition:transform 1s cubic-bezier(.55,0,.2,1)}
 /* 확대 화면 공통: 위쪽 막대 */
 .fx-bar{position:absolute;left:0;right:0;top:0;z-index:5;display:flex;align-items:center;gap:10px;padding:14px 18px 28px;background:linear-gradient(rgba(18,14,10,.82),transparent);opacity:0;pointer-events:none;transition:opacity .35s}
 #scene.focus.shown .fx-bar{opacity:1;pointer-events:auto}
@@ -507,7 +514,7 @@ button{cursor:pointer}
 <button type="button" class="sc-tag" data-k="participants"><i></i>참가자 리스트</button>
 <button type="button" class="sc-tag" data-k="world"><i></i>세계 대회 지도</button>
 </div>
-<header class="sc-top"><h1>전국 <span>마라톤</span> 대회 지도</h1><p>지도·명단·지구본을 눌러 보세요</p></header>
+<header class="sc-top"><p>지도·명단·지구본을 눌러 보세요</p></header>
 <button type="button" class="sc-skip">지도 앱으로 바로 가기 →</button>
 <div class="fx-bar"><button type="button" data-fx="back">← 서재로</button><h2></h2><p></p><button type="button" data-fx="app">지도 앱</button></div>
 <div class="fx-zoom"><button type="button" data-fx="zin" aria-label="확대">+</button><button type="button" data-fx="zout" aria-label="축소">−</button><button type="button" data-fx="zreset" aria-label="처음 크기로">⟲</button></div>
@@ -1654,7 +1661,9 @@ function scLoad(){
       SC.masks[key]={w:c.width,h:c.height,a,x0,x1,y0,y1,cx:(x0+x1)/2,cy:(y0+y1)/2};ok();
     };im.onerror=ok;im.src=`scene/${set}_${key}.png`}));
   });
-  Promise.all(jobs).then(()=>{scLayout();$('scene').classList.add('ready')});
+  Promise.all(jobs).then(()=>{scLayout();$('scene').classList.add('ready');
+    // 액자 확대 때 선명하게 보이도록 대동여지도 원본을 미리 받아 둠
+    setTimeout(()=>{const im=$s('.mi img');if(!im.getAttribute('src')){im.onload=()=>im.classList.add('ok');im.src='scene/daedong.jpg'}},1200)});
 }
 
 // ----- 서재 화면: 마우스 올림·누름
@@ -1704,7 +1713,7 @@ function scZoomTo(mode,instant){
   SC.s=s;if(mode==='korea')scMapHome();scMapApply();if(mode==='world')scGlobeSize();
 }
 function scEnter(key){
-  if(key==='korea')return scToApp(()=>sceneRoute('korea'));
+  if(key==='korea')return scDive();
   const sc=$('scene');if(SC.mode||!SC.meta||!SC.masks[key])return;
   SC.mode=key;scSetHover(null);
   sc.classList.add('focus','f-'+key);
@@ -1879,6 +1888,25 @@ function scKrHTML(){const n=Object.values(SC.pins).reduce((s,a)=>s+a.length,0);
   return `<h3>대한민국</h3><p class="sub">다가오는 국내 대회 ${n}개</p><div class="acts"><button type="button" class="go" data-act="to-korea">대동여지도에서 대회 보기</button></div>`}
 
 // ----- 열고 닫기
+// 액자 확대 모션: 서재를 키워 액자가 화면을 덮게 한 뒤, 밑에 미리 열어 둔 지도 앱으로 서서히 바뀝니다.
+function scDive(){
+  const sc=$('scene');
+  if(sc.classList.contains('leaving'))return;
+  if(scReduce()||!SC.meta)return scToApp(()=>sceneRoute('korea'));
+  scSetHover(null);
+  const im=$s('.mi img');if(!im.getAttribute('src')){im.onload=()=>im.classList.add('ok');im.src='scene/daedong.jpg'}
+  sceneRoute('korea'); // 지도 앱을 서재 뒤에서 미리 준비
+  const b=scBox('korea'),vw=innerWidth,vh=innerHeight,k=Math.max(vw/b.w,vh/b.h)*1.06;
+  const ox=(vw-b.w*k)/2-b.x*k,oy=(vh-b.h*k)/2-b.y*k;
+  sc.classList.add('leaving');
+  requestAnimationFrame(()=>{$s('.sc-stage').style.transform=`translate(${ox-SC.L}px,${oy-SC.T}px) scale(${k})`});
+  setTimeout(()=>sc.classList.add('out'),820);
+  setTimeout(()=>{
+    hideScene();map.invalidateSize();
+    const st=$s('.sc-stage');st.style.transition='none';st.style.transform='';void st.offsetWidth;st.style.transition='';
+    sc.classList.remove('leaving','out');
+  },1300);
+}
 function showScene(){
   const sc=$('scene');if(SC.mode)scExit(true);
   sc.hidden=false;$('homebtn').hidden=true;scLoad();scPins();
