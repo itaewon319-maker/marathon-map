@@ -971,8 +971,7 @@ function rosterAll(){
 }
 const ymTxt=d=>`${d.slice(0,4)}년 ${+d.slice(5,7)}월`;
 function boardHTML(rows,side,pdf){
-  const n=rows.reduce((s,r)=>s+r.list.length,0),a=ymTxt(rows[0].e.date),z=ymTxt(rows[rows.length-1].e.date);
-  return `<div class="bd${side?' side':''}"><header><div><h2>대회 참가자 명단</h2><p>${a===z?a:a+' ~ '+z} · 총 ${rows.length}개 대회 · ${n}명</p>${legendHTML()}</div>${pdf?'':`<div class="hbtns"><button data-pdf>PDF 저장</button>${side?'<button data-board>크게 보기</button>':'<button data-close>닫기</button>'}</div>`}</header>
+  return `<div class="bd${side?' side':''}"><header><div><h2>대회 참가자 명단</h2>${legendHTML()}</div>${pdf?'':`<div class="hbtns"><button data-pdf>PDF 저장</button>${side?'<button data-board>크게 보기</button>':'<button data-close>닫기</button>'}</div>`}</header>
   <table><thead><tr><th class="c1">일시</th><th class="c2">대회 / 장소</th><th>참가자 명단</th></tr></thead><tbody>${rows.map(({e,list})=>{const f=fmtDate(e);
     return `<tr><td><b>${f.md}(${f.wd})</b><small>${startTxt(e.start)}</small></td><td>${side?`<button class="evl" data-id="${esc(e.id)}">${esc(e.name)}</button>`:`<b>${esc(e.name)}</b>`}<small>${esc(e.venue||e.region||'')}</small>${side&&myEntry(e.id)?cancelBtn(e.id,'내 참가 취소'):''}${side&&isMaster()?`<button type="button" class="rebtn" data-redit="${esc(e.id)}">명단 편집</button>`:''}</td><td>${groupsHTML(list,side)}</td></tr>`}).join('')}</tbody></table></div>`;
 }
