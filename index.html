@@ -114,7 +114,6 @@ button{cursor:pointer}
 #roster{overflow-y:auto;padding:12px 10px 20px;overscroll-behavior:contain}
 #roster>*{flex:none}
 #roster .rhint{padding:8px 6px}
-#roster{background:#f3ecdc;color:#1d1b19;margin:8px 12px 0;border-radius:6px;box-shadow:inset 0 0 40px rgba(150,120,70,.18),0 6px 20px rgba(0,0,0,.35)}
 .rbar{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:0 6px 10px}
 .rbar span{font-size:13px;color:var(--mute)}
 .rbar button{min-height:32px;font-size:12px;padding:0 12px;border-radius:99px}
@@ -419,9 +418,8 @@ button{cursor:pointer}
 #scene.lifting{pointer-events:none}
 #scene.fly{background:transparent;transition:background .55s}
 #scene.fly .sc-stage{opacity:0;transition:opacity .55s}
-#scene.fly .fx-paper{background:transparent;box-shadow:none;transition:transform .7s cubic-bezier(.55,0,.2,1),background .35s,box-shadow .35s}
+#scene.fly .fx-paper{background:transparent;border-color:transparent;box-shadow:none;transition:transform .7s cubic-bezier(.55,0,.2,1),background .35s,border-color .35s,box-shadow .35s}
 #scene.fly .fx-paper::before{opacity:0;transition:opacity .25s}
-#scene.fly .ppr{box-shadow:none}
 #scene.lifting.out{opacity:0;transition:opacity .3s}
 /* 확대 화면 공통: 위쪽 막대 */
 .fx-bar{position:absolute;left:0;right:0;top:0;z-index:5;display:flex;align-items:center;gap:10px;padding:14px 18px 28px;background:linear-gradient(rgba(18,14,10,.82),transparent);opacity:0;pointer-events:none;transition:opacity .35s}
@@ -461,35 +459,31 @@ button{cursor:pointer}
 .fx-card .back{background:transparent!important;border:0!important;color:#8a5a00!important;padding:0;margin-bottom:10px;font-size:13px;font-weight:700}
 .tmA{color:#9a6a00}.tmB{color:#b0362a}.tmC{color:#6a3f9a}
 /* 참가자 명단: 클립보드의 한지가 앞으로 펼쳐짐 */
-.fx-paper{position:absolute;z-index:4;left:50%;top:calc(50% + 24px);width:min(760px,94vw);height:min(calc(100vh - 110px),980px);transform:translate(-50%,-50%);background:linear-gradient(135deg,#5f4029,#3b261a);border-radius:16px;padding:44px 16px 16px;box-shadow:0 30px 80px rgba(0,0,0,.6);opacity:0;pointer-events:none;transition:transform .75s cubic-bezier(.65,0,.25,1),opacity .4s,left .35s}
+.fx-paper{position:absolute;z-index:4;left:50%;top:calc(50% + 24px);width:min(760px,94vw);height:min(calc(100vh - 110px),980px);transform:translate(-50%,-50%);background:#07090c;border:2px solid #55595f;border-radius:26px;padding:22px 16px;box-shadow:0 30px 80px rgba(0,0,0,.6),inset 0 0 0 1px #000;opacity:0;pointer-events:none;transition:transform .75s cubic-bezier(.65,0,.25,1),opacity .4s,left .35s}
 #scene.f-participants .fx-paper{opacity:1;pointer-events:auto}
-.fx-paper::before{content:"";position:absolute;left:50%;top:10px;width:150px;height:46px;transform:translateX(-50%);border-radius:8px;background:linear-gradient(#e2c27e,#b58d4c 55%,#8f6c34);box-shadow:0 3px 8px rgba(0,0,0,.4)}
-.ppr{height:100%;overflow:auto;overscroll-behavior:contain;background:#f3ecdc;border-radius:4px;padding:30px 28px 24px;color:#1d1b19;box-shadow:inset 0 0 40px rgba(150,120,70,.18)}
+.fx-paper::before{content:"";position:absolute;left:50%;top:8px;width:6px;height:6px;transform:translateX(-50%);border-radius:50%;background:#1c2027;box-shadow:inset 0 0 0 1px #2c323b}
+.ppr{height:100%;overflow:auto;overscroll-behavior:contain;background:var(--bg);border-radius:8px;padding:16px 12px;color:var(--ink)}
 /* 서재 명단: 지도 앱의 명단(필터·표)을 한지 색으로 */
-:is(.ppr,#roster,#board){--bg:#f3ecdc;--panel:#efe6d2;--card:#e9dfc8;--card2:#e2d6bb;--line:#cdbf9f;--ink:#2a241d;--mute:#7a7062}
-:is(.ppr,#roster,#board) .bd{background:transparent;color:#1d1b19;box-shadow:none;border-radius:0;max-width:none}
-:is(.ppr,#roster,#board) .bd header{background:transparent;color:#1d1b19;padding:4px 2px 14px;border-bottom:2px solid #1d1b19}
-:is(.ppr,#roster,#board) .bd header p{color:#6b645a}
-:is(.ppr,#roster,#board) .bd header button{background:transparent;border-color:#bfae8e;color:#2a241d}
-:is(.ppr,#roster,#board) .bd [data-pdf]{background:#b0362a;border-color:#b0362a;color:#fff}
-:is(.ppr,#roster,#board) .bd table{background:transparent}
-:is(.ppr,#roster,#board) .bd th{background:transparent;color:#7a7062;border-bottom:1px solid #cdbf9f}
-:is(.ppr,#roster,#board) .bd td{border-bottom:1px solid #ddd0b6}
-:is(.ppr,#roster,#board) .bd tr:nth-child(even) td{background:rgba(120,90,40,.05)}
-:is(.ppr,#roster,#board) .bd td small{color:#7a7062}
-:is(.ppr,#roster,#board) .rebtn{background:#2a241d;border-color:#2a241d}
-:is(.ppr,#roster,#board) .rfpanel{background:#ebe2cd}
-:is(.ppr,#roster,#board) .rempty button{background:#b0362a;border-color:#b0362a;color:#fff}
-#board .bd{border-radius:6px;background:#f3ecdc;box-shadow:inset 0 0 60px rgba(150,120,70,.18),0 20px 60px rgba(0,0,0,.5);padding:10px 18px 18px}
 /* 명단 표 한눈에 보기: 기본 소속(옥수수)은 글자만, 다른 소속만 색 표시 */
 .bd .who.tm0{background:transparent!important;color:inherit!important;font-weight:500;padding-left:2px;padding-right:2px}
 .bd .legend .tm0{background:transparent!important;color:inherit!important;box-shadow:inset 0 0 0 1px #cdbf9f}
 .bd .names{gap:3px 6px}
 /* 좁은 명단(앱 사이드바·서재·모바일): 대회 줄 아래에 참가자를 넓게 */
 .bd.side thead{display:none}
-.bd.side tbody tr{display:grid;grid-template-columns:64px minmax(0,1fr);column-gap:10px;padding:12px 12px 12px;border-bottom:1px solid #ddd0b6}
-.bd.side tbody tr:nth-child(even){background:rgba(120,90,40,.05)}
-:is(.ppr,#roster,#board) .bd.side td,.bd.side td{display:block;padding:0!important;border:0;background:transparent!important}
+.bd.side tbody tr{display:grid;grid-template-columns:64px minmax(0,1fr);column-gap:10px;padding:12px 12px 12px;border-bottom:1px solid #263040}
+.bd.side tbody tr:nth-child(even){background:#ffffff06}
+/* 좁은 명단은 앱처럼 다크 */
+.bd.side{background:var(--card);color:var(--ink);box-shadow:none}
+.bd.side header{background:#1d2738;border-bottom:1px solid #263040}
+.bd.side table{background:transparent}
+.bd.side td small{color:var(--mute)}
+.bd.side .badge{background:#35c9ff22;color:#7fdcff}
+.bd.side .tm1{color:#ff9a70!important;background:#ff5a1f22!important}.bd.side .tm2{color:#dcb0ff!important;background:#c77dff22!important}
+.bd.side .legend .tm0{box-shadow:inset 0 0 0 1px #3a4556}
+.bd.side .evl:hover,.bd.side .evl:focus-visible{color:var(--hot)}
+.bd.side .jcancel{background:transparent;border-color:#ff5a1f88;color:#ff9a70}
+.bd.side .rebtn{background:#ffffff14;border-color:#ffffff22}
+.bd.side td{display:block;padding:0!important;border:0;background:transparent!important}
 .bd.side td:nth-child(3){grid-column:1/-1;margin-top:9px}
 .bd.side td b,.bd.side .evl{font-size:15px}
 .bd.side td small{font-size:12px}
@@ -508,8 +502,8 @@ button{cursor:pointer}
  .fx-card{left:8px;right:8px;top:auto;bottom:8px;width:auto;max-height:58vh;border-radius:16px 16px 12px 12px;transform:translateY(24px)}
  .fx-card.mini{max-height:none}
  .fx-zoom{left:auto;right:12px;bottom:auto;top:190px;flex-direction:column}
- .fx-paper{top:calc(50% + 20px);height:calc(100vh - 80px);padding:40px 8px 8px}
- .ppr{padding:16px 10px}
+ .fx-paper{top:calc(50% + 20px);height:calc(100vh - 80px);padding:18px 8px}
+ .ppr{padding:12px 6px}
 }
 @media(prefers-reduced-motion:reduce){.sc-stage,.fx-paper{transition:none}.sc-tag i{animation:none}}
 </style>
