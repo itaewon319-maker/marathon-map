@@ -415,6 +415,14 @@ button{cursor:pointer}
 #scene.leaving .spin{opacity:0;transition:opacity .3s}
 #scene.leaving.out{opacity:0;transition:opacity .45s ease}
 #scene.leaving .sc-stage{transition:transform 1s cubic-bezier(.55,0,.2,1)}
+/* 명단 들어올리기: 클립보드의 한지가 들려 올라온 뒤 지도 앱 명단 자리로 날아가 앉습니다 */
+#scene.lifting{pointer-events:none}
+#scene.fly{background:transparent;transition:background .55s}
+#scene.fly .sc-stage{opacity:0;transition:opacity .55s}
+#scene.fly .fx-paper{background:transparent;box-shadow:none;transition:transform .7s cubic-bezier(.55,0,.2,1),background .35s,box-shadow .35s}
+#scene.fly .fx-paper::before{opacity:0;transition:opacity .25s}
+#scene.fly .ppr{box-shadow:none}
+#scene.lifting.out{opacity:0;transition:opacity .3s}
 /* 확대 화면 공통: 위쪽 막대 */
 .fx-bar{position:absolute;left:0;right:0;top:0;z-index:5;display:flex;align-items:center;gap:10px;padding:14px 18px 28px;background:linear-gradient(rgba(18,14,10,.82),transparent);opacity:0;pointer-events:none;transition:opacity .35s}
 #scene.focus.shown .fx-bar{opacity:1;pointer-events:auto}
@@ -1708,7 +1716,8 @@ function scZoomTo(mode,instant){
   SC.s=s;if(mode==='korea')scMapHome();scMapApply();if(mode==='world')scGlobeSize();
 }
 function scEnter(key){
-  if(key==='korea'||key==='participants')return scDive(key);
+  if(key==='korea')return scDive(key);
+  if(key==='participants')return scLift();
   const sc=$('scene');if(SC.mode||!SC.meta||!SC.masks[key])return;
   SC.mode=key;scSetHover(null);
   sc.classList.add('focus','f-'+key);
@@ -1892,6 +1901,29 @@ function scDive(key='korea'){
     const st=$s('.sc-stage');st.style.transition='none';st.style.transform='';void st.offsetWidth;st.style.transition='';
     sc.classList.remove('leaving','out');
   },1300);
+}
+// 명단 들어올리기: 클립보드의 한지를 들어 올린 뒤, 밑에 미리 열어 둔 지도 앱의 명단 자리로 옮겨 놓습니다.
+function scLift(){
+  const sc=$('scene');
+  if(sc.classList.contains('leaving')||sc.classList.contains('lifting'))return;
+  if(scReduce()||!SC.meta||!SC.masks.participants)return scToApp(()=>sceneRoute('participants'));
+  scSetHover(null);
+  sceneRoute('participants'); // 지도 앱 명단을 서재 뒤에서 미리 준비
+  SC.mode='participants';
+  sc.classList.add('focus','f-participants','lifting');
+  scPaperOpen();scZoomTo('participants');
+  setTimeout(()=>{
+    const p=$s('.fx-paper'),pr=$s('.ppr').getBoundingClientRect(),r1=p.getBoundingClientRect(),r=$('roster').getBoundingClientRect();
+    sc.classList.add('fly');
+    if(r.width>40&&r.height>40){
+      const sx=r.width/pr.width,sy=r.height/pr.height;
+      p.style.transform=`translate(${r.left-r1.left-(pr.left-r1.left)*sx}px,${r.top-r1.top-(pr.top-r1.top)*sy}px) translate(-50%,-50%) scale(${sx},${sy})`;
+    }
+  },850);
+  setTimeout(()=>sc.classList.add('out'),1500);
+  setTimeout(()=>{
+    hideScene();scExit(true);sc.classList.remove('lifting','fly','out');map.invalidateSize();
+  },1850);
 }
 function showScene(){
   const sc=$('scene');if(SC.mode)scExit(true);
