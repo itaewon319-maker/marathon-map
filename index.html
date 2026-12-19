@@ -320,25 +320,18 @@ button{cursor:pointer}
 @keyframes bnc{0%,100%{translate:0 0}30%{translate:0 -12px}55%{translate:0 0}75%{translate:0 -5px}}
 .cclu{width:44px;height:38px;border-radius:14px;display:grid;place-items:center;font-weight:900;font-size:15px;color:#fff;background:#ff6b2c;border:3px solid #fff;box-shadow:0 3px 8px rgba(0,0,0,.3)}
 .cclu.cool{background:#2ea8ff}
-/* 판타지: 깃발 + 밀랍 도장 */
-.fwrap2{position:relative;width:36px;height:44px}
-.fwrap2 .fl{fill:#b3261e}.fwrap2.later .fl{fill:#2f5d8a}.fwrap2.past .fl{fill:#9c8b74}
-.fwrap2 .star{top:-6px;right:-4px}
-.fwrap2 .cl{top:40px;left:9px;background:#f4e7c3;color:#4a2c12;border:1px solid #8a5a2b}
-.flag{transform-origin:9px 41px}.flag.bn{animation:sway .6s ease}
-@keyframes sway{0%,100%{rotate:0deg}30%{rotate:-10deg}65%{rotate:6deg}}
-.seal{position:relative;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,#d6453b,#8e1c16 70%);box-shadow:0 0 0 3px #8e1c16,0 0 0 5px rgba(142,28,22,.35),0 3px 6px rgba(60,20,10,.5)}
-.seal span{width:30px;height:30px;border-radius:50%;border:1.5px dashed rgba(255,225,200,.7);display:grid;place-items:center;color:#fbe9d0;font-weight:900;font-size:14px;font-family:Georgia,serif}
-.seal.cool{background:radial-gradient(circle at 35% 30%,#4f7fae,#1f3f63 70%);box-shadow:0 0 0 3px #1f3f63,0 0 0 5px rgba(31,63,99,.35),0 3px 6px rgba(20,20,40,.5)}
-.seal.sm{width:30px;height:30px}.seal.sm span{width:22px;height:22px;font-size:12px}
-.seal.later{background:radial-gradient(circle at 35% 30%,#4f7fae,#1f3f63 70%);box-shadow:0 0 0 2px #1f3f63,0 3px 6px rgba(20,20,40,.5)}
-.seal.past{background:radial-gradient(circle at 35% 30%,#a89a86,#6d604f 70%);box-shadow:0 0 0 2px #6d604f}
-.seal .star{top:-8px;right:-8px}
-.th-fantasy .cl{background:#f4e7c3;color:#4a2c12;border:1px solid #8a5a2b}
+/* 대동여지도: 서재 액자 속 핀과 같은 주홍 점 */
+.ddpin{position:relative;width:14px;height:14px;border-radius:50%;background:#d8432a;box-shadow:0 0 0 2px rgba(255,244,228,.92),0 1px 4px rgba(40,10,0,.55)}
+.ddpin.later{background:#8e2f25}.ddpin.past{background:#8a8172}
+.ddpin.multi{width:22px;height:22px;display:grid;place-items:center;font:800 11px/1 "Gothic A1",system-ui,sans-serif;color:#fff}
+.ddpin .star{top:-9px;right:-10px}
+.ddclu{position:relative;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:#d8432a;color:#fff;font:800 13px/1 "Gothic A1",system-ui,sans-serif;box-shadow:0 0 0 3px rgba(255,244,228,.92),0 2px 6px rgba(40,10,0,.55)}
+.ddclu.cool{background:#8e2f25}.ddclu .star{top:-8px;right:-8px}
+.th-dd .cl{background:#f4e7c3;color:#4a2c12;border:1px solid #8a5a2b}
 
 .cclu::after{content:"";position:absolute;left:50%;bottom:-9px;transform:translateX(-50%);border:6px solid transparent;border-top:7px solid #fff}
 #map[class*=th-]::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:450}
-#map.th-fantasy::after{background:radial-gradient(ellipse at center,transparent 55%,rgba(90,55,20,.45) 100%)}
+#map.th-dd::after{background:radial-gradient(ellipse at center,transparent 55%,rgba(90,55,20,.45) 100%)}
 #map.th-casual::after{box-shadow:inset 0 0 0 6px rgba(255,255,255,.35)}
 #toggle,#detail{display:none}
 #detail .back{min-height:40px;font-size:14px;margin-bottom:12px}
@@ -760,10 +753,9 @@ const mkBase=s=>{const l=L.maplibreGL({style:`https://tiles.openfreemap.org/styl
 const hasGL=(()=>{try{const c=document.createElement('canvas');return !!(window.maplibregl&&L.maplibreGL&&(c.getContext('webgl2')||c.getContext('webgl')))}catch(_){return false}})();
 const ESRI='Tiles &copy; Esri &mdash; Esri, HERE, Garmin, &copy; OpenStreetMap';
 const esri=(b,r)=>L.layerGroup([L.tileLayer(`https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/${b}/MapServer/tile/{z}/{y}/{x}`,{attribution:ESRI,maxZoom:16}),L.tileLayer(`https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/${r}/MapServer/tile/{z}/{y}/{x}`,{maxZoom:16})]);
-// ---------- 지도 모양: 다크 + 게임풍 2가지(판타지·캐주얼) ----------
+// ---------- 지도 모양: 대동여지도 + 다크 + 게임풍(캐주얼) ----------
 // 게임풍은 OpenFreeMap positron 스타일을 받아 색·선·글씨를 바꿔서 만듭니다.
 const THEMES={
-  '판타지':{bg:'#ead9b0',water:'#a6c6bd',wline:'#6f9c98',park:'#cdc58c',wood:'#b7b477',res:'#e3cf9d',bld:'#d6bd8a',road:'#9a6b3f',minor:'#ad8256',rcase:'#ead9b0',motor:'#7a3e1d',mcase:'#f1e2bb',rail:'#6b4a2b',bound:'#8a4b2a',dash:[3,2],text:'#4a2c12',halo:'#f4e7c3',wtext:'#2f5d63',font:'Noto Sans Italic',ne:true,w:1,css:'fantasy'},
   '캐주얼':{bg:'#a8dd7e',water:'#5bbcff',wline:'#3a9be0',park:'#8fd067',wood:'#6dbb4f',res:'#bfe59b',bld:'#f3dcaa',road:'#ffffff',minor:'#ffffff',rcase:'#6f9f4e',motor:'#ffd54a',mcase:'#c4891a',rail:'#8d6e63',bound:'#ffffff',dash:[2,1.5],text:'#ffffff',halo:'#2e4d1d',haloW:2.2,wtext:'#ffffff',whalo:'#1f6fae',font:'Noto Sans Bold',w:1.4,css:'casual'}};
 function themeStyle(src,t){
   const s=JSON.parse(JSON.stringify(src));
@@ -802,7 +794,8 @@ function themeStyle(src,t){
 // 대동여지도(김정호, 1861)는 지금 지도와 축척·방향이 곳곳에서 달라서, 대회 위치를 먼저 그림 위 자리(u,v)로 옮기고
 // 그 그림을 웹 메르카토르 위에 한 장으로 펼칩니다. 두 변환 모두 marathon-desk 의 기준점 7곳(서울·강릉·호미곶·부산·목포·제주·울릉도)에서 구한 값.
 const ddUV=(lng,lat)=>[0.1314633*lng-0.0081789*lat-15.9987384,0.0072464*lng-0.0950888*lat+3.2088647];
-const ddLL=(u,v)=>L.CRS.EPSG3857.unproject(L.point(823899.5*u-78338.3*v+13865858.3,72301.2*u-1430567.4*v+5284725.2));
+// 그림은 기울이지 않고 가로·세로 크기와 위치만 맞춤(바로 세운 채로 펼침)
+const ddLL=(u,v)=>L.CRS.EPSG3857.unproject(L.point(846973.9*u+13796675.6,-1474109.3*v+5357502.4));
 const DDMap=L.Layer.extend({
   onAdd(map){
     const im=this._img=L.DomUtil.create('img','dd-img leaflet-zoom-animated');
@@ -828,7 +821,7 @@ const DDMap=L.Layer.extend({
 const evPos=e=>base==='대동여지도'?ddLL(...ddUV(e.lng,e.lat)):L.latLng(e.lat,e.lng);
 const mkGL=style=>{const l=L.maplibreGL({style,attribution:ATTR});l.on('add',()=>korean(l.getMaplibreMap()));return l};
 let posP=null,esriMode=!hasGL;
-const esriBase=n=>n==='캐주얼'||n==='판타지'?esri('World_Light_Gray_Base','World_Light_Gray_Reference'):esri('World_Dark_Gray_Base','World_Dark_Gray_Reference');
+const esriBase=n=>n==='캐주얼'?esri('World_Light_Gray_Base','World_Light_Gray_Reference'):esri('World_Dark_Gray_Base','World_Dark_Gray_Reference');
 const bases={};
 async function getBase(n){
   if(bases[n])return bases[n];
@@ -849,7 +842,7 @@ async function setBase(n){
   if(!map.hasLayer(l))l.addTo(map);
   base=n;localStorage.setItem('mm_base',n);
   $('map').classList.remove(...Object.values(THEMES).map(t=>'th-'+t.css));
-  const tcss=n==='대동여지도'?'fantasy':THEMES[n]&&!esriMode?THEMES[n].css:'';if(tcss)$('map').classList.add('th-'+tcss);
+  const tcss=THEMES[n]&&!esriMode?THEMES[n].css:'';if(tcss)$('map').classList.add('th-'+tcss);
   document.querySelectorAll('.basemap button').forEach(x=>x.setAttribute('aria-pressed',x.textContent===n));
   if(lastList.length)drawMarkers(lastList);
   glCheck(l);
@@ -871,9 +864,9 @@ const BM=L.Control.extend({options:{position:'topright'},onAdd(){
 }});
 new BM().addTo(map);
 const cluster=L.markerClusterGroup({showCoverageOnHover:false,maxClusterRadius:45,spiderfyOnMaxZoom:false,
-  iconCreateFunction:c=>{const ib=base==='대동여지도'?'판타지':base,ms=c.getAllChildMarkers();const hot=ms.some(m=>m.options.urg==='hot');const n=ms.reduce((s,m)=>s+m.options.n,0);const st=ms.some(m=>m.options.joined)?STAR:'';
+  iconCreateFunction:c=>{const ib=base,ms=c.getAllChildMarkers();const hot=ms.some(m=>m.options.urg==='hot');const n=ms.reduce((s,m)=>s+m.options.n,0);const st=ms.some(m=>m.options.joined)?STAR:'';
     if(ib==='캐주얼')return L.divIcon({html:`<div class="cclu ${hot?'':'cool'}">${n}${st}</div>`,className:'',iconSize:[44,44]});
-    if(ib==='판타지')return L.divIcon({html:`<div class="seal ${hot?'':'cool'}"><span>${n}</span>${st}</div>`,className:'',iconSize:[44,44]});
+    if(ib==='대동여지도')return L.divIcon({html:`<div class="ddclu ${hot?'':'cool'}">${n}${st}</div>`,className:'',iconSize:[40,40]});
     return L.divIcon({html:`<div class="clu ${hot?'':'cool'}">${n}${st}</div>`,className:'',iconSize:[40,40]})}});
 map.addLayer(cluster);
 const zcls=()=>$('map').classList.toggle('lo',map.getZoom()<9);map.on('zoomend',zcls);zcls();
@@ -1243,13 +1236,11 @@ function setTab(t){
 
 const STAR='<i class="star" title="우리 회원 참가">★</i>';
 const RUNNER='<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="14.5" cy="4" r="2.2" fill="#fff" stroke="none"/><path d="M8 21l3.2-5.5 2.8 2.4V22M5 11.5l3.5-3 4 1 2.5 3.5 3.5 1M11.2 15.5l1.5-5.5"/></svg>';
-const FLAG='<svg class="flag" viewBox="0 0 36 44" width="36" height="44"><ellipse cx="9" cy="41" rx="6" ry="2.2" fill="rgba(60,35,10,.35)"/><path d="M9 41V4" stroke="#4a2c12" stroke-width="2.6" stroke-linecap="round"/><path class="fl" d="M10 5c6-2 10 3 16 1 2-.6 4-1.6 6-2-1.5 4-1.5 8 0 12-5 1.8-9-2.5-15-.5-2.4.8-4.6 1.6-7 2z" stroke="#4a2c12" stroke-width="1.6" stroke-linejoin="round"/><circle cx="9" cy="4" r="2.4" fill="#d9a441" stroke="#4a2c12" stroke-width="1.2"/></svg>';
 const CL_ORDER=['풀','하프','울트라','트레일','10K','5K'];
 const courseLabel=e=>{const t=CL_ORDER.filter(x=>e.tags.includes(x));return t.length?t[0]+(t.length>1?'+':''):''};
 let joinedIds=new Set(),lastList=[];
 // 지도 모양(b)에 맞는 대회 표시. 첫 화면 액자 지도도 같이 씁니다.
 function evIcon(es,b){
-    if(b==='대동여지도')b='판타지';
     const u=es.some(e=>urg(e)==='hot')?'hot':es.some(e=>urg(e)==='later')?'later':'past';
     const n=es.length;
     // 보이는 점은 작게, 누르는 영역은 40px로 넉넉하게
@@ -1257,9 +1248,8 @@ function evIcon(es,b){
     const uc=u==='hot'?'':u;
     const icon=b==='캐주얼'
       ?L.divIcon({className:'',html:`<div class="cwrap"><div class="cpin ${uc}"><span>${n>1?n:RUNNER}</span></div>${st}${lab}</div>`,iconSize:[40,48],iconAnchor:[20,46],popupAnchor:[0,-40]})
-      :b==='판타지'
-      ?(n>1?L.divIcon({className:'',html:`<div class="hit"><div class="seal sm ${uc}"><span>${n}</span>${st}</div>${lab}</div>`,iconSize:[40,40]})
-           :L.divIcon({className:'',html:`<div class="fwrap2 ${uc}">${FLAG}${st}${lab}</div>`,iconSize:[36,44],iconAnchor:[9,41],popupAnchor:[6,-36]}))
+      :b==='대동여지도'
+      ?L.divIcon({className:'',html:`<div class="hit"><div class="ddpin ${uc}${n>1?' multi':''}">${n>1?n:''}${st}</div>${lab}</div>`,iconSize:[40,40]})
       :L.divIcon({className:'',html:`<div class="hit"><div class="pin ${uc}${n>1?' multi':''}">${n>1?n:''}${st}</div>${lab}</div>`,iconSize:[40,40]});
     return {icon,u,n,joined};
 }
