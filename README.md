@@ -20,3 +20,15 @@ python update.py --refresh    # 상세 페이지 캐시 무시
 - 라이브러리: Leaflet, Leaflet.markercluster, MapLibre GL, maplibre-gl-leaflet
 
 일정과 접수 정보는 반드시 원문에서 확인하세요. 위치는 장소명 기준 근사 좌표입니다.
+
+## 첫 화면 (서재 장면)
+
+사이트에 들어가면 `scene/` 폴더의 서재 이미지가 먼저 나옵니다. 대동여지도 액자·참가자 명단·지구본을 누르면 그 물건이 확대되고, 확대된 상태에서 바로 쓸 수 있습니다. 지도는 대회 핀을 눌러 정보를 보고, 명단은 한지 위 참가자 목록, 지구본은 돌려 보는 세계 대회 지도입니다.
+
+- `scene/wide.jpg`(가로), `scene/tall.jpg`(세로·휴대폰): Blender Cycles 렌더
+- `scene/{wide,tall}_{korea,participants,world}.png`: 물건별 실루엣. 클릭 영역과 마우스를 올렸을 때 빛나는 효과에 씁니다.
+- `scene/meta.json`(렌더 속 지도·지구본 위치, 경위도→대동여지도 좌표 변환), `scene/daedong.jpg`(확대용 지도), `scene/land.json`(지구본 해안선, Natural Earth)
+- 대회 핀은 렌더에 굽지 않고 `events.json`으로 화면에서 그리므로, 대회가 바뀌어도 다시 렌더할 필요가 없습니다.
+- 원본 장면과 생성 스크립트는 `marathon-desk/`(`make_heritage.py`, `make_site_assets.py`)에 있습니다. 장면을 바꾼 뒤에는 두 스크립트를 차례로 실행하세요.
+- 대동여지도 이미지: 김정호, 1861, 퍼블릭 도메인(위키미디어 공용 `Daedongyeojido-full.jpg`)
+- 주소 끝에 `#selftest`나 `#board`를 붙이면 첫 화면을 건너뜁니다.

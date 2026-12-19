@@ -363,9 +363,168 @@ button{cursor:pointer}
  .leaflet-popup-content{width:250px!important}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* ---------- 첫 화면: 서재 장면 (Blender 렌더 위에 물건별 클릭 영역·확대 화면) ---------- */
+#scene{position:fixed;inset:0;z-index:4000;background:#1b1713;overflow:hidden;color:#f6efe2;font-family:"Gothic A1",system-ui,sans-serif}
+#scene[hidden]{display:none}
+.sc-blur{position:absolute;inset:-40px;background:center/cover no-repeat;filter:blur(28px) brightness(.55);transform:scale(1.1)}
+.sc-stage{position:absolute;transform-origin:0 0;transition:transform .85s cubic-bezier(.65,0,.25,1)}
+.sc-stage>img{position:absolute;inset:0;width:100%;height:100%;user-select:none;-webkit-user-drag:none;pointer-events:none}
+.sc-bg{opacity:0;transition:opacity .8s}
+#scene.ready .sc-bg{opacity:1}
+.sc-hl{opacity:0;mix-blend-mode:screen;transition:opacity .3s;filter:drop-shadow(0 0 4px rgba(255,220,160,.9)) drop-shadow(0 0 16px rgba(255,170,80,.55))}
+.sc-hl.on{opacity:.28}
+#scene.focus .sc-hl{opacity:0!important}
+.sc-stage.hov{cursor:pointer}
+.sc-dim{position:absolute;inset:-200%;background:rgba(14,11,8,.62);opacity:0;pointer-events:none;transition:opacity .7s}
+#scene.focus .sc-dim{opacity:1}
+/* 액자 속 대회 지도 */
+.sc-map{position:absolute;overflow:hidden;pointer-events:none;touch-action:none;--ps:1;--pw:5px}
+.sc-map .mi{position:absolute;inset:0;transform-origin:0 0}
+.sc-map .mi img{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .6s;user-select:none;-webkit-user-drag:none}
+#scene.f-korea .sc-map{pointer-events:auto;cursor:grab;box-shadow:0 0 0 1px rgba(255,236,200,.25)}
+#scene.f-korea .sc-map.drag{cursor:grabbing}
+#scene.f-korea .sc-map .mi img.ok{opacity:1}
+.spin{position:absolute;width:0;height:0;padding:0;border:0;background:none;pointer-events:none}
+#scene.f-korea .spin{pointer-events:auto}
+.spin i{position:absolute;left:0;top:0;width:var(--pw);height:var(--pw);border-radius:50%;background:#d8432a;transform:translate(-50%,-50%) scale(var(--ps));box-shadow:0 0 0 calc(var(--pw)*.12) rgba(255,244,228,.9),0 1px 3px rgba(40,10,0,.55);transition:width .3s,height .3s}
+.spin.later i{background:#8e2f25}
+.spin b{display:none;position:absolute;left:0;top:0;transform:translate(-50%,-50%) scale(var(--ps));font:800 9px/1 "Gothic A1",sans-serif;color:#fff;pointer-events:none}
+#scene.f-korea .spin b{display:block}
+.spin.sel i{background:#ffb02e;box-shadow:0 0 0 3px rgba(255,244,228,.95),0 0 14px 4px rgba(255,176,46,.7)}
+.spin:hover i{filter:brightness(1.25)}
+#scene.f-korea .sc-map{--pw:16px}
+/* 지구본 */
+.sc-globe{position:absolute;border-radius:50%;opacity:0;pointer-events:none;transition:opacity .6s;touch-action:none}
+.sc-globe canvas{width:100%;height:100%;display:block;border-radius:50%}
+#scene.f-world .sc-globe{opacity:1;pointer-events:auto;cursor:grab}
+#scene.f-world .sc-globe.drag{cursor:grabbing}
+/* 라벨·머리글 */
+.sc-tag{position:absolute;transform:translate(-50%,-100%);display:flex;align-items:center;gap:7px;padding:7px 13px 7px 10px;border-radius:999px;border:1px solid rgba(255,236,200,.35);background:rgba(28,22,17,.72);backdrop-filter:blur(6px);color:#f6efe2;font:700 13px/1 "Gothic A1",system-ui,sans-serif;white-space:nowrap;cursor:pointer;opacity:0;transition:opacity .5s,transform .25s,background .25s}
+#scene.ready .sc-tag{opacity:1}
+.sc-tag:hover,.sc-tag.on,.sc-tag:focus-visible{background:rgba(176,54,42,.92);border-color:rgba(255,220,190,.6);transform:translate(-50%,-112%)}
+.sc-tag i{width:8px;height:8px;border-radius:50%;background:#ff7a4a;animation:scpulse 2s infinite}
+@keyframes scpulse{0%{box-shadow:0 0 0 0 rgba(255,122,74,.7)}70%{box-shadow:0 0 0 9px rgba(255,122,74,0)}100%{box-shadow:0 0 0 0 rgba(255,122,74,0)}}
+.sc-top{position:absolute;left:0;right:0;top:0;padding:22px 26px 40px;background:linear-gradient(rgba(20,16,12,.55),transparent);pointer-events:none;transition:opacity .3s}
+.sc-top h1{margin:0;font-size:22px;font-weight:800;letter-spacing:-.01em;text-shadow:0 1px 8px rgba(0,0,0,.4)}.sc-top h1 span{color:#ff7a4a}
+.sc-top p{margin:4px 0 0;font-size:13px;color:#e4d8c4;text-shadow:0 1px 6px rgba(0,0,0,.5)}
+.sc-skip{position:absolute;right:20px;bottom:20px;background:rgba(28,22,17,.7)!important;border:1px solid rgba(255,236,200,.3)!important;color:#f6efe2!important;border-radius:999px;padding:9px 16px;font-size:13px;backdrop-filter:blur(6px);transition:opacity .3s}
+.sc-tip{position:fixed;z-index:4001;pointer-events:none;padding:6px 10px;border-radius:8px;background:rgba(28,22,17,.85);color:#f6efe2;font-size:12px;transform:translate(14px,14px)}
+#scene.focus .sc-tag,#scene.focus .sc-top,#scene.focus .sc-skip{opacity:0!important;pointer-events:none}
+/* 확대 화면 공통: 위쪽 막대 */
+.fx-bar{position:absolute;left:0;right:0;top:0;z-index:5;display:flex;align-items:center;gap:10px;padding:14px 18px 28px;background:linear-gradient(rgba(18,14,10,.82),transparent);opacity:0;pointer-events:none;transition:opacity .35s}
+#scene.focus.shown .fx-bar{opacity:1;pointer-events:auto}
+.fx-bar button,.fx-zoom button{background:rgba(32,26,20,.82)!important;border:1px solid rgba(255,236,200,.3)!important;color:#f6efe2!important;border-radius:999px;padding:8px 14px;font-size:13px;font-weight:700;backdrop-filter:blur(6px)}
+.fx-bar h2{margin:0;font-size:18px;font-weight:800;white-space:nowrap}
+.fx-bar p{margin:0;flex:1;min-width:0;font-size:12.5px;color:#d9ccb6;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fx-zoom{position:absolute;z-index:5;left:18px;bottom:18px;display:flex;gap:6px;opacity:0;pointer-events:none;transition:opacity .35s}
+#scene.f-korea.shown .fx-zoom{opacity:1;pointer-events:auto}
+/* 액자 지도 모양 바꾸기: 대동여지도 ↔ 지도 앱의 다크·판타지·캐주얼 */
+.fx-style{position:absolute;z-index:6;left:50%;top:64px;transform:translateX(-50%);display:flex;border-radius:999px;overflow:hidden;background:rgba(24,19,14,.82);border:1px solid rgba(255,236,200,.28);box-shadow:0 6px 18px rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:opacity .35s}
+#scene.f-korea.shown .fx-style{opacity:1;pointer-events:auto}
+.fx-style button{background:transparent!important;border:0!important;border-radius:0!important;color:#e9dcc4!important;padding:8px 15px;min-height:0;font-size:13px;font-weight:700;white-space:nowrap}
+.fx-style button[aria-pressed=true]{background:#e9dcc4!important;color:#2a1d12!important}
+.sc-lmap{position:absolute;z-index:4;left:0;top:0;width:0;height:0;background:#1b1d22;opacity:0;pointer-events:none;transition:opacity .45s}
+#scene.f-korea.shown.modern .sc-lmap{opacity:1;pointer-events:auto}
+.sc-lmap.lo .cl{display:none}
+.sc-lmap .leaflet-control-attribution{font-size:9px}
+.fx-zoom button{width:40px;height:40px;padding:0;font-size:18px}
+/* 대회 정보 카드 (한지) */
+.fx-card{position:absolute;z-index:6;right:18px;top:72px;max-height:calc(100% - 90px);width:360px;box-sizing:border-box;overflow:auto;overscroll-behavior:contain;background:#f3ecdc;color:#2a241d;border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.5);padding:22px 22px 18px;opacity:0;transform:translateX(24px);pointer-events:none;transition:opacity .35s,transform .35s}
+#scene.shown.card .fx-card{opacity:1;transform:none;pointer-events:auto}
+.fx-card .x{position:absolute;right:10px;top:10px;width:32px;height:32px;padding:0;border-radius:50%;background:transparent!important;border:0!important;color:#6b645a!important;font-size:18px}
+.fx-card h3{margin:0 30px 6px 0;font-size:19px;line-height:1.35;font-weight:800;color:#1d1b19}
+.fx-card .sub{margin:0 0 14px;color:#6b645a;font-size:13px}
+.fx-card .hint{color:#6b645a;font-size:14px;line-height:1.6}
+.fx-card .hint b{color:#b0362a}
+.fx-card dl{display:grid;grid-template-columns:64px 1fr;gap:8px 10px;margin:0 0 14px;font-size:13.5px}
+.fx-card dt{color:#8a8173}.fx-card dd{margin:0;word-break:keep-all}
+.fx-card .chips{display:flex;flex-wrap:wrap;gap:5px}
+.fx-card .chips span{padding:3px 8px;border-radius:999px;background:#e6dcc6;font-size:12px;font-weight:700}
+.fx-card .st{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11.5px;font-weight:800;margin-left:6px}
+.fx-card .st.open{background:#d9efd9;color:#22662f}.fx-card .st.soon{background:#fbecc6;color:#8a5a00}.fx-card .st.closed{background:#e8e1d4;color:#7a7265}
+.fx-card .dd{display:inline-block;margin-left:8px;color:#b0362a;font-weight:800;font-size:13px}
+.fx-card .mem{margin:0 0 16px;padding:12px;border-radius:10px;background:#ebe2cd;font-size:13px}
+.fx-card .mem h4{margin:0 0 8px;font-size:13px}
+.fx-card .mem p{margin:3px 0}
+.fx-card .acts{display:grid;gap:8px}
+.fx-card .acts button,.fx-card .acts a{display:block;text-align:center;padding:11px;border-radius:10px;font-size:14px;font-weight:800;text-decoration:none}
+.fx-card .go{background:#b0362a!important;border:0!important;color:#fff!important}
+.fx-card .lnk{background:transparent!important;border:1px solid #c9bba3!important;color:#2a241d!important}
+.fx-card .lst{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.fx-card .lst button{width:100%;text-align:left;padding:10px 12px;border-radius:10px;background:#ebe2cd!important;border:0!important;color:#1d1b19!important;font-size:14px}
+.fx-card .lst small{display:block;color:#6b645a;font-size:12px;margin-top:2px}
+.fx-card .back{background:transparent!important;border:0!important;color:#8a5a00!important;padding:0;margin-bottom:10px;font-size:13px;font-weight:700}
+.tmA{color:#9a6a00}.tmB{color:#b0362a}.tmC{color:#6a3f9a}
+/* 참가자 명단: 클립보드의 한지가 앞으로 펼쳐짐 */
+.fx-paper{position:absolute;z-index:4;left:50%;top:calc(50% + 24px);width:min(760px,94vw);height:min(calc(100vh - 110px),980px);transform:translate(-50%,-50%);background:linear-gradient(135deg,#5f4029,#3b261a);border-radius:16px;padding:44px 16px 16px;box-shadow:0 30px 80px rgba(0,0,0,.6);opacity:0;pointer-events:none;transition:transform .75s cubic-bezier(.65,0,.25,1),opacity .4s,left .35s}
+#scene.f-participants .fx-paper{opacity:1;pointer-events:auto}
+.fx-paper::before{content:"";position:absolute;left:50%;top:10px;width:150px;height:46px;transform:translateX(-50%);border-radius:8px;background:linear-gradient(#e2c27e,#b58d4c 55%,#8f6c34);box-shadow:0 3px 8px rgba(0,0,0,.4)}
+.pp{height:100%;overflow:auto;overscroll-behavior:contain;background:#f3ecdc;border-radius:4px;padding:30px 28px 24px;color:#1d1b19;box-shadow:inset 0 0 40px rgba(150,120,70,.18)}
+.pp h2{margin:0;text-align:center;font-size:26px;font-weight:800;letter-spacing:.04em}
+.pp .ps{margin:6px 0 16px;text-align:center;color:#6b645a;font-size:13px}
+.pp .tf{display:flex;justify-content:center;gap:6px;margin-bottom:14px;flex-wrap:wrap}
+.pp .tf button{padding:6px 14px;border-radius:999px;background:transparent!important;border:1px solid #c9bba3!important;color:#2a241d!important;font-size:13px;font-weight:700}
+.pp .tf button[aria-pressed=true]{background:#1d1b19!important;color:#f3ecdc!important;border-color:#1d1b19!important}
+.pp table{width:100%;border-collapse:collapse;font-size:14px}
+.pp th{text-align:left;font-size:12px;color:#8a8173;font-weight:700;padding:6px 8px;border-bottom:2px solid #1d1b19}
+.pp td{padding:10px 8px;border-bottom:1px solid #d8ccb4;vertical-align:top}
+.pp td.d{white-space:nowrap;font-weight:800;width:74px}.pp td.d small{display:block;color:#8a8173;font-weight:400;font-size:11.5px}
+.pp .evb{padding:0;border:0!important;background:none!important;color:#1d1b19!important;font-weight:800;font-size:14.5px;text-align:left;text-decoration:underline;text-decoration-color:#c9bba3;text-underline-offset:3px;cursor:pointer}
+.pp .evb:hover{color:#b0362a!important}
+.pp td small.v{display:block;color:#8a8173;font-size:12px;margin-top:2px}
+.pp .nm{display:inline-block;margin:0 8px 3px 0;font-weight:700;white-space:nowrap}
+.pp .nm em{font-style:normal;font-weight:400;color:#8a8173;font-size:12px;margin-left:2px}
+.pp .empty{text-align:center;color:#6b645a;padding:40px 10px;line-height:1.8}
+.pp .empty button,.pp .foot button{margin-top:10px;padding:9px 16px;border-radius:999px;background:#b0362a!important;border:0!important;color:#fff!important;font-weight:800}
+.pp .foot{text-align:center;margin-top:18px}
+.pp .foot button{background:transparent!important;border:1px solid #c9bba3!important;color:#2a241d!important;font-weight:700}
+.pp .seal{position:absolute;right:46px;top:72px;width:34px;height:34px;border:2px solid #b0362a;color:#b0362a;font:800 11px/1.1 serif;display:grid;place-items:center;transform:rotate(6deg);opacity:.8}
+@media(min-width:1180px){#scene.f-participants.card .fx-paper{left:calc(50% - 190px)}}
+#homebtn{position:fixed;z-index:1001;top:12px;left:412px;display:flex;align-items:center;gap:6px;padding:8px 13px;border-radius:999px;background:rgba(21,26,33,.88)!important;border:1px solid var(--line)!important;color:var(--ink)!important;font-size:13px;font-weight:700;backdrop-filter:blur(6px);box-shadow:0 6px 18px rgba(0,0,0,.35)}
+#homebtn svg{flex:none}
+#homebtn[hidden]{display:none}
+@media(max-width:820px){
+ #homebtn{left:12px;top:12px;z-index:999}
+ .sc-top{padding:16px 18px 34px}.sc-top h1{font-size:19px}
+ .sc-tag{font-size:12px;padding:6px 11px 6px 9px}.sc-skip{right:14px;bottom:14px}
+ .fx-bar{padding:10px 12px 24px;flex-wrap:wrap}.fx-bar p{flex-basis:100%;order:3;white-space:normal}
+ .fx-card{left:8px;right:8px;top:auto;bottom:8px;width:auto;max-height:58vh;border-radius:16px 16px 12px 12px;transform:translateY(24px)}
+ .fx-card.mini{max-height:none}
+ .fx-zoom{left:auto;right:12px;bottom:auto;top:190px;flex-direction:column}
+ .fx-style{top:98px;max-width:calc(100% - 16px)}
+ .fx-style button{padding:7px 11px;font-size:12px}
+ .fx-paper{top:calc(50% + 20px);height:calc(100vh - 80px);padding:40px 8px 8px}
+ .pp{padding:22px 14px}.pp .seal{display:none}
+ .pp td.d{width:56px}
+}
+@media(prefers-reduced-motion:reduce){.sc-stage,.fx-paper{transition:none}.sc-tag i{animation:none}}
 </style>
 </head>
 <body>
+<div id="scene" aria-label="첫 화면: 서재">
+<div class="sc-blur"></div>
+<div class="sc-stage">
+<img class="sc-bg" alt="대동여지도 액자가 걸린 서재. 책상 위에 참가자 명단과 지구본이 있어요.">
+<img class="sc-hl" data-k="korea" alt=""><img class="sc-hl" data-k="participants" alt=""><img class="sc-hl" data-k="world" alt="">
+<div class="sc-dim"></div>
+<div class="sc-map" aria-label="대동여지도 위 대회 지도"><div class="mi"><img alt="대동여지도(김정호, 1861)"><div class="pins"></div></div></div>
+<div class="sc-globe"><canvas aria-label="세계 대회 지구본. 끌어서 돌릴 수 있어요."></canvas></div>
+<button type="button" class="sc-tag" data-k="korea"><i></i>우리나라 대회 지도</button>
+<button type="button" class="sc-tag" data-k="participants"><i></i>참가자 리스트</button>
+<button type="button" class="sc-tag" data-k="world"><i></i>세계 대회 지도</button>
+</div>
+<header class="sc-top"><h1>전국 <span>마라톤</span> 대회 지도</h1><p>지도·명단·지구본을 눌러 보세요</p></header>
+<button type="button" class="sc-skip">지도 앱으로 바로 가기 →</button>
+<div class="fx-bar"><button type="button" data-fx="back">← 서재로</button><h2></h2><p></p><button type="button" data-fx="app">지도 앱</button></div>
+<div class="fx-zoom"><button type="button" data-fx="zin" aria-label="확대">+</button><button type="button" data-fx="zout" aria-label="축소">−</button><button type="button" data-fx="zreset" aria-label="처음 크기로">⟲</button></div>
+<div class="fx-style" role="group" aria-label="지도 모양"><button type="button" data-style="대동여지도">대동여지도</button><button type="button" data-style="다크">다크</button><button type="button" data-style="판타지">판타지</button><button type="button" data-style="캐주얼">캐주얼</button></div>
+<div class="sc-lmap" id="sclmap" aria-label="대회 지도"></div>
+<div class="fx-paper" role="dialog" aria-label="참가자 명단"><div class="pp"></div></div>
+<div class="fx-card" role="region" aria-label="정보" aria-live="polite"></div>
+</div>
+<div class="sc-tip" hidden></div>
+<button type="button" id="homebtn" aria-label="첫 화면(서재)으로"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>서재</button>
 <aside id="side">
 <button id="toggle" aria-expanded="false" aria-label="목록 열기"></button>
 <div id="detail"></div>
@@ -1058,23 +1217,28 @@ const FLAG='<svg class="flag" viewBox="0 0 36 44" width="36" height="44"><ellips
 const CL_ORDER=['풀','하프','울트라','트레일','10K','5K'];
 const courseLabel=e=>{const t=CL_ORDER.filter(x=>e.tags.includes(x));return t.length?t[0]+(t.length>1?'+':''):''};
 let joinedIds=new Set(),lastList=[];
+// 지도 모양(b)에 맞는 대회 표시. 첫 화면 액자 지도도 같이 씁니다.
+function evIcon(es,b){
+    const u=es.some(e=>urg(e)==='hot')?'hot':es.some(e=>urg(e)==='later')?'later':'past';
+    const n=es.length;
+    // 보이는 점은 작게, 누르는 영역은 40px로 넉넉하게
+    const joined=es.some(e=>joinedIds.has(e.id)),st=joined?STAR:'',cl=n>1?'':courseLabel(es[0]),lab=cl?`<b class="cl">${esc(cl)}</b>`:'';
+    const uc=u==='hot'?'':u;
+    const icon=b==='캐주얼'
+      ?L.divIcon({className:'',html:`<div class="cwrap"><div class="cpin ${uc}"><span>${n>1?n:RUNNER}</span></div>${st}${lab}</div>`,iconSize:[40,48],iconAnchor:[20,46],popupAnchor:[0,-40]})
+      :b==='판타지'
+      ?(n>1?L.divIcon({className:'',html:`<div class="hit"><div class="seal sm ${uc}"><span>${n}</span>${st}</div>${lab}</div>`,iconSize:[40,40]})
+           :L.divIcon({className:'',html:`<div class="fwrap2 ${uc}">${FLAG}${st}${lab}</div>`,iconSize:[36,44],iconAnchor:[9,41],popupAnchor:[6,-36]}))
+      :L.divIcon({className:'',html:`<div class="hit"><div class="pin ${uc}${n>1?' multi':''}">${n>1?n:''}${st}</div>${lab}</div>`,iconSize:[40,40]});
+    return {icon,u,n,joined};
+}
 function drawMarkers(list){
   lastList=list;joinedIds=new Set(Store.all().map(x=>x.eid));
   cluster.clearLayers();markers={};
   const g={};list.filter(e=>e.lat!=null).forEach(e=>(g[e.key]??=[]).push(e));
   Object.entries(g).forEach(([k,es])=>{
     es.sort((a,b)=>a.date.localeCompare(b.date));
-    const u=es.some(e=>urg(e)==='hot')?'hot':es.some(e=>urg(e)==='later')?'later':'past';
-    const n=es.length;
-    // 보이는 점은 작게, 누르는 영역은 40px로 넉넉하게
-    const joined=es.some(e=>joinedIds.has(e.id)),st=joined?STAR:'',cl=n>1?'':courseLabel(es[0]),lab=cl?`<b class="cl">${esc(cl)}</b>`:'';
-    const uc=u==='hot'?'':u;
-    const icon=base==='캐주얼'
-      ?L.divIcon({className:'',html:`<div class="cwrap"><div class="cpin ${uc}"><span>${n>1?n:RUNNER}</span></div>${st}${lab}</div>`,iconSize:[40,48],iconAnchor:[20,46],popupAnchor:[0,-40]})
-      :base==='판타지'
-      ?(n>1?L.divIcon({className:'',html:`<div class="hit"><div class="seal sm ${uc}"><span>${n}</span>${st}</div>${lab}</div>`,iconSize:[40,40]})
-           :L.divIcon({className:'',html:`<div class="fwrap2 ${uc}">${FLAG}${st}${lab}</div>`,iconSize:[36,44],iconAnchor:[9,41],popupAnchor:[6,-36]}))
-      :L.divIcon({className:'',html:`<div class="hit"><div class="pin ${uc}${n>1?' multi':''}">${n>1?n:''}${st}</div>${lab}</div>`,iconSize:[40,40]});
+    const {icon,u,n,joined}=evIcon(es,base);
     const m=L.marker([es[0].lat,es[0].lng],{icon,urg:u,n,joined,keyboard:true,title:es.map(e=>e.name).join(', ')});
     m.on('click',()=>{const c=m.getElement()&&m.getElement().querySelector('.cpin,.flag');if(c){c.classList.remove('bn');void c.offsetWidth;c.classList.add('bn')}showEvents(m,es)});
     cluster.addLayer(m);markers[k]=m;
@@ -1405,7 +1569,370 @@ function init(data){
   if(location.hash==='#selftest')setTimeout(selftest,1500);
   if(location.hash==='#board')openBoard();
 }
-fetch('events.json').then(r=>r.json()).then(init).catch(err=>{$('list').innerHTML='<li class="empty">데이터를 불러오지 못했습니다.</li>';console.error(err)});
+// ---------- 첫 화면: 서재 장면 ----------
+// scene/wide.jpg·tall.jpg 는 Blender(Cycles) 렌더, *_<key>.png 는 물건별 실루엣(클릭 영역·강조용),
+// meta.json 은 렌더 속 액자 지도·지구본의 위치와 경위도→대동여지도 좌표 변환값입니다.
+// 물건을 누르면 그 물건이 확대되고, 확대된 상태에서 바로 쓸 수 있어요(액자=대회 지도, 명단=참가자, 지구본=세계 대회).
+const SC_KEYS=['korea','participants','world'];
+const SC_SETS={wide:{w:1920,h:1080},tall:{w:1080,h:1920}};
+const SC={set:null,meta:null,masks:{},L:0,T:0,w:0,h:0,hover:null,mode:null,s:1,z:1,px:0,py:0,pins:{},sel:null,team:'',rot:{lam:118,phi:14},land:null,gpts:[],gsel:null,dragged:false};
+const $s=q=>$('scene').querySelector(q);
+const SC_STYLES=['대동여지도',...BASE_NAMES],SC_KR=[[33.1,125.0],[38.6,129.6]];
+SC.style=SC_STYLES.includes(localStorage.getItem('mm_scmap'))?localStorage.getItem('mm_scmap'):'대동여지도';SC.lmap=null;SC.lbases={};SC.lmk=null;
+const scReduce=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
+const WORLD_RACES=[ // [이름, 도시, 위도, 경도, 열리는 달, 메이저 여부, 공식 홈페이지]
+  ['도쿄 마라톤','일본 도쿄',35.69,139.69,'보통 3월',1,'https://www.marathon.tokyo/'],
+  ['보스턴 마라톤','미국 보스턴',42.35,-71.08,'보통 4월',1,'https://www.baa.org/'],
+  ['런던 마라톤','영국 런던',51.50,-0.12,'보통 4월',1,'https://www.tcslondonmarathon.com/'],
+  ['시드니 마라톤','호주 시드니',-33.86,151.21,'보통 8월',1,'https://www.sydneymarathon.com/'],
+  ['베를린 마라톤','독일 베를린',52.52,13.38,'보통 9월',1,'https://www.bmw-berlin-marathon.com/'],
+  ['시카고 마라톤','미국 시카고',41.88,-87.62,'보통 10월',1,'https://www.chicagomarathon.com/'],
+  ['뉴욕시티 마라톤','미국 뉴욕',40.70,-74.0,'보통 11월',1,'https://www.nyrr.org/tcsnycmarathon'],
+  ['파리 마라톤','프랑스 파리',48.87,2.30,'보통 4월',0,''],
+  ['호놀룰루 마라톤','미국 호놀룰루',21.30,-157.85,'보통 12월',0,'https://www.honolulumarathon.org/'],
+  ['케이프타운 마라톤','남아프리카공화국 케이프타운',-33.92,18.42,'보통 10월',0,'']];
+const scTeamCls=t=>['tmA','tmB','tmC'][TEAMS.indexOf(t)]||'';
+const scSafeUrl=u=>/^https?:\/\//i.test(u||'')?u:'';
+
+// ----- 배치: 화면을 덮되 너무 많이 잘리면(가로 14%·세로 6% 초과) 폭에 맞추고 남는 곳은 흐린 배경
+function scPick(){return innerWidth/innerHeight<0.8?'tall':'wide'}
+function scLayout(){
+  const S=SC_SETS[SC.set],vw=innerWidth,vh=innerHeight;
+  const k=Math.min(Math.max(vw/S.w,vh/S.h),vw/(S.w*(SC.set==='wide'?0.86:0.94)));
+  SC.w=S.w*k;SC.h=S.h*k;SC.L=(vw-SC.w)/2;SC.T=(vh-SC.h)/2;
+  Object.assign($s('.sc-stage').style,{left:SC.L+'px',top:SC.T+'px',width:SC.w+'px',height:SC.h+'px'});
+  const m=SC.meta&&SC.meta.sets[SC.set];
+  if(m){
+    const[x,y,w,h]=m.map;Object.assign($s('.sc-map').style,{left:x*100+'%',top:y*100+'%',width:w*100+'%',height:h*100+'%'});
+    const[cx,cy,r]=m.globe,rr=r*SC.w;Object.assign($s('.sc-globe').style,{left:(cx*SC.w-rr)+'px',top:(cy*SC.h-rr)+'px',width:2*rr+'px',height:2*rr+'px'});
+  }
+  SC_KEYS.forEach(key=>{const mk=SC.masks[key],t=$s(`.sc-tag[data-k="${key}"]`);if(!mk)return;
+    t.style.left=(mk.cx/mk.w*100)+'%';
+    // 명단은 물건 아래, 나머지는 물건 위에 라벨
+    t.style.top=key==='participants'?`calc(${(mk.y1/mk.h*100).toFixed(2)}% + 44px)`:`max(${(Math.max(0,mk.y0-6)/mk.h*100).toFixed(2)}%, ${(SC.h-vh)/2+70}px)`;});
+  if(SC.mode)scZoomTo(SC.mode,true);
+}
+function scLoad(){
+  const set=scPick();if(set===SC.set)return scLayout();
+  if(SC.mode)scExit(true);
+  SC.set=set;SC.masks={};$('scene').classList.remove('ready');
+  const bg=$s('.sc-bg'),src=`scene/${set}.jpg`;
+  $s('.sc-blur').style.backgroundImage=`url(${src})`;
+  const jobs=[new Promise(ok=>{bg.onload=ok;bg.onerror=ok;bg.src=src})];
+  if(!SC.meta)jobs.push(fetch('scene/meta.json').then(r=>r.json()).then(m=>{SC.meta=m;scPins()}).catch(()=>{}));
+  SC_KEYS.forEach(key=>{
+    $s(`.sc-hl[data-k="${key}"]`).src=`scene/${set}_${key}.png`;
+    jobs.push(new Promise(ok=>{const im=new Image();im.onload=()=>{
+      const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0);
+      const d=g.getImageData(0,0,c.width,c.height).data,a=new Uint8Array(c.width*c.height);
+      let x0=1e9,x1=-1,y0=1e9,y1=-1;
+      for(let i=0;i<a.length;i++){if((a[i]=d[i*4+3])>127){const x=i%c.width,y=(i/c.width)|0;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}}
+      SC.masks[key]={w:c.width,h:c.height,a,x0,x1,y0,y1,cx:(x0+x1)/2,cy:(y0+y1)/2};ok();
+    };im.onerror=ok;im.src=`scene/${set}_${key}.png`}));
+  });
+  Promise.all(jobs).then(()=>{scLayout();$('scene').classList.add('ready')});
+}
+
+// ----- 서재 화면: 마우스 올림·누름
+function scHit(e){
+  const r=$s('.sc-stage').getBoundingClientRect(),u=(e.clientX-r.left)/r.width,v=(e.clientY-r.top)/r.height;
+  if(u<0||v<0||u>1||v>1)return null;
+  for(const key of ['participants','world','korea']){const m=SC.masks[key];if(!m)continue;
+    if(m.a[Math.min(m.h-1,(v*m.h)|0)*m.w+Math.min(m.w-1,(u*m.w)|0)]>127)return key}
+  return null;
+}
+function scSetHover(key,e){
+  if(key!==SC.hover){SC.hover=key;
+    $('scene').querySelectorAll('.sc-hl,.sc-tag').forEach(el=>el.classList.toggle('on',el.dataset.k===key));
+    $s('.sc-stage').classList.toggle('hov',!!key);}
+  const tip=document.querySelector('.sc-tip');
+  if(key&&e&&e.pointerType==='mouse'){tip.textContent=$s(`.sc-tag[data-k="${key}"]`).textContent;tip.style.left=e.clientX+'px';tip.style.top=e.clientY+'px';tip.hidden=false}else tip.hidden=true;
+}
+
+// ----- 확대: 물건이 화면의 남는 자리를 채우도록 서재 전체를 키웁니다
+function scTarget(mode){
+  const vw=innerWidth,vh=innerHeight;
+  if(mode==='participants')return{x:vw*.3,y:vh*.28,w:vw*.4,h:vh*.44};
+  if(vw<=820)return{x:10,y:142,w:vw-20,h:vh-142-150};
+  return{x:24,y:108,w:vw-48-384,h:vh-130};
+}
+function scBox(mode){ // 서재 이미지 안에서 물건의 자리(px)
+  const m=SC.meta.sets[SC.set];
+  if(mode==='korea'){const[x,y,w,h]=m.map;return{x:x*SC.w,y:y*SC.h,w:w*SC.w,h:h*SC.h}}
+  if(mode==='world'){const[cx,cy,r]=m.globe,rr=r*SC.w*1.14;return{x:cx*SC.w-rr,y:cy*SC.h-rr,w:2*rr,h:2*rr}}
+  const k=SC.masks.participants,f=SC.w/k.w;return{x:k.x0*f,y:k.y0*f,w:(k.x1-k.x0)*f,h:(k.y1-k.y0)*f};
+}
+function scZoomTo(mode,instant){
+  const b=scBox(mode),t=scTarget(mode);
+  let s=Math.min(t.w/b.w,t.h/b.h);if(mode==='world')s=Math.min(s,4.5);
+  const ox=t.x+(t.w-b.w*s)/2-b.x*s,oy=t.y+(t.h-b.h*s)/2-b.y*s,st=$s('.sc-stage');
+  if(instant)st.style.transition='none';
+  st.style.transform=`translate(${ox-SC.L}px,${oy-SC.T}px) scale(${s})`;
+  if(instant){void st.offsetWidth;st.style.transition=''}
+  SC.s=s;scMapApply();if(mode==='world')scGlobeSize();
+  if(mode==='korea')setTimeout(scLPlace,instant||scReduce()?0:900);
+}
+function scEnter(key){
+  const sc=$('scene');if(SC.mode||!SC.meta||!SC.masks[key])return;
+  SC.mode=key;scSetHover(null);
+  sc.classList.add('focus','f-'+key);
+  const bar=$s('.fx-bar'),n=Object.keys(SC.pins).length;
+  bar.querySelector('h2').textContent={korea:'우리나라 대회 지도',participants:'참가자 리스트',world:'세계 대회 지도'}[key];
+  bar.querySelector('p').textContent=key==='korea'?`다가오는 대회 ${n}곳 · 핀을 누르면 대회 정보가 나와요 · 휠이나 두 손가락으로 확대`:key==='world'?'지구본을 끌어서 돌리고, 점을 눌러 보세요':'대회 이름을 누르면 대회 정보가 나와요';
+  if(key==='korea'){const im=$s('.mi img');if(!im.getAttribute('src')){im.onload=()=>im.classList.add('ok');im.src='scene/daedong.jpg'}}
+  if(key==='participants')scPaperOpen();
+  if(key==='world')scGlobeInit();
+  scZoomTo(key);
+  setTimeout(()=>{if(SC.mode!==key)return;sc.classList.add('shown');if(key==='korea')scSetStyle(SC.style);if(key!=='participants')scCard(scHintHTML(key),true)},scReduce()?0:700);
+}
+function scExit(instant){
+  const sc=$('scene'),key=SC.mode;if(!key)return;
+  scCardClose();sc.classList.remove('shown','focus','f-'+key);
+  if(key==='participants')scPaperClose(instant);
+  SC.mode=null;SC.sel=null;SC.gsel=null;scPinSel();
+  const st=$s('.sc-stage');if(instant)st.style.transition='none';
+  st.style.transform='';SC.s=1;SC.z=1;SC.px=SC.py=0;scMapApply();
+  if(instant){void st.offsetWidth;st.style.transition=''}
+}
+// 확대 화면에서 지도 앱으로 넘어가기
+function scToApp(fn){scExit(true);hideScene();fn()}
+function sceneRoute(key){
+  if(key==='participants'){setTab('roster');if(mobile())setSheet(true,false);openBoard()}
+  else{setTab('events');if(mobile())setSheet(false,false);map.invalidateSize();map.setView([36.2,127.8],7)}
+}
+
+// ----- 정보 카드
+function scCard(html,mini){const c=$s('.fx-card');c.classList.toggle('mini',!!mini);c.innerHTML=`<button type="button" class="x" data-fx="cardx" aria-label="닫기">✕</button>`+html;c.scrollTop=0;$('scene').classList.add('card')}
+function scCardClose(){$('scene').classList.remove('card')}
+function scHintHTML(k){
+  if(k==='korea')return SC.style==='대동여지도'?`<h3>대동여지도 위의 대회</h3><p class="hint">붉은 핀이 다가오는 대회예요. <b>밝은 핀</b>은 한 달 안에 열려요.<br>핀을 누르면 여기에 대회 정보가 나와요. 숫자가 있는 핀은 같은 장소의 대회 여러 개예요.<br><br>위쪽에서 지도 앱의 <b>다크·판타지·캐주얼</b> 지도로 바꿀 수 있어요.</p>`:`<h3>${esc(SC.style)} 지도</h3><p class="hint">지도 앱과 같은 모양이에요. 표시를 누르면 여기에 대회 정보가 나와요. 숫자는 같은 장소의 대회 수, ★은 우리 회원이 참가하는 대회예요.<br><br>위쪽에서 <b>대동여지도</b>로 돌아갈 수 있어요.</p>`;
+  return `<h3>세계의 마라톤</h3><p class="hint">지구본을 끌어서 돌려 보세요. <b>붉은 점</b>은 월드 마라톤 메이저스 7개 대회, 푸른 점은 그 밖의 주요 대회예요. 한국 점을 누르면 국내 대회 지도로 가요.<br><br>세계 대회 일정은 준비 중이라 보통 열리는 달만 적었어요.</p>`;
+}
+function scEvHTML(e,back){
+  const f=fmtDate(e),rs=regStatus(e),mem=Store.all().filter(x=>x.eid===e.id),cs=courseOpts(e),url=scSafeUrl(e.url);
+  return `${back?`<button type="button" class="back" data-key="${esc(back)}">← 이 장소의 대회 목록</button>`:''}<h3>${esc(e.name)}</h3>
+  <p class="sub">${esc(f.full)}${startTxt(e.start)?' '+startTxt(e.start):''}<span class="dd">${ddTxt(e)}</span></p>
+  <dl><dt>장소</dt><dd>${esc([e.region,e.venue].filter(Boolean).join(' · ')||'-')}</dd>
+  ${cs.length?`<dt>종목</dt><dd><div class="chips">${cs.map(c=>`<span>${esc(c)}</span>`).join('')}</div></dd>`:''}
+  ${e.reg?`<dt>접수</dt><dd>${esc(e.reg)}${rs?`<span class="st ${rs[0]}">${rs[1]}</span>`:''}</dd>`:''}
+  ${e.host?`<dt>주최</dt><dd>${esc(e.host)}</dd>`:''}</dl>
+  <div class="mem"><h4>우리 회원 ${mem.length}명</h4>${mem.length?mem.map(x=>`<p><b class="${scTeamCls(x.team)}">${esc(x.name)}</b> · ${esc(x.team)}${x.course?' · '+esc(x.course):''}</p>`).join(''):'<p>아직 참가 등록한 회원이 없어요.</p>'}</div>
+  <div class="acts"><button type="button" class="go" data-act="open" data-id="${esc(e.id)}">참가 등록 · 지도 앱에서 보기</button>${url?`<a class="lnk" href="${esc(url)}" target="_blank" rel="noopener">대회 홈페이지</a>`:''}</div>`;
+}
+function scGroupHTML(key){
+  const es=SC.pins[key]||[];if(es.length===1)return scEvHTML(es[0]);
+  return `<h3>${esc(es[0].venue||es[0].region||'같은 장소')}</h3><p class="sub">이 장소에서 열리는 대회 ${es.length}개</p><ul class="lst">${es.map(e=>{const f=fmtDate(e);return `<li><button type="button" data-ev="${esc(e.id)}" data-from="${esc(key)}">${esc(e.name)}<small>${f.md}(${f.wd}) · ${ddTxt(e)}</small></button></li>`}).join('')}</ul>`;
+}
+
+// ----- 액자: 대동여지도 위 대회 핀 (지금 데이터로 그림)
+// ----- 액자 지도 모양: 지도 앱의 다크·판타지·캐주얼 (Leaflet 지도를 액자 자리에 겹쳐 놓음)
+function scLPlace(){
+  if(!SC.lmap&&SC.style==='대동여지도')return;
+  const r=$s('.sc-map').getBoundingClientRect(),el=$('sclmap');
+  Object.assign(el.style,{left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'});
+  if(SC.lmap){SC.lmap.invalidateSize();if(!SC.lfit){SC.lmap.fitBounds(SC_KR);SC.lfit=true}}
+}
+async function scLBase(n){
+  if(SC.lbases[n])return SC.lbases[n];
+  if(esriMode)return SC.lbases[n]=esriBase(n);
+  if(n==='다크')return SC.lbases[n]=mkBase('dark');
+  posP=posP||fetch('https://tiles.openfreemap.org/styles/positron').then(r=>r.json());
+  return SC.lbases[n]=mkGL(themeStyle(await posP,THEMES[n]));
+}
+function scLMarkers(){
+  if(!SC.lmap)return;
+  if(SC.lmk)SC.lmk.remove();
+  joinedIds=new Set(Store.all().map(x=>x.eid));
+  SC.lmk=L.layerGroup(Object.entries(SC.pins).map(([k,es])=>{
+    const{icon,u}=evIcon(es,SC.style);
+    return L.marker([es[0].lat,es[0].lng],{icon,keyboard:true,title:es.map(e=>e.name).join(', '),zIndexOffset:u==='hot'?100:0})
+      .on('click',()=>{SC.sel=k;scPinSel();scCard(scGroupHTML(k))});
+  })).addTo(SC.lmap);
+}
+async function scSetStyle(n){
+  if(!SC_STYLES.includes(n))n='대동여지도';
+  SC.style=n;localStorage.setItem('mm_scmap',n);
+  const sc=$('scene'),el=$('sclmap'),modern=n!=='대동여지도';
+  sc.querySelectorAll('[data-style]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.style===n));
+  sc.classList.toggle('modern',modern);
+  if(!modern)return;
+  if(!SC.lmap){
+    SC.lmap=L.map(el,{zoomControl:false,minZoom:5,maxZoom:16,zoomSnap:0.25,maxBounds:[[30.5,121],[41,134.5]]});
+    SC.lmap.on('zoomend',()=>el.classList.toggle('lo',SC.lmap.getZoom()<9));
+    scLPlace();
+  }
+  const l=await scLBase(n);if(SC.style!==n)return;
+  Object.values(SC.lbases).forEach(x=>{if(x!==l&&SC.lmap.hasLayer(x))SC.lmap.removeLayer(x)});
+  if(!SC.lmap.hasLayer(l))l.addTo(SC.lmap);
+  el.classList.remove(...Object.values(THEMES).map(t=>'th-'+t.css));
+  if(THEMES[n]&&!esriMode)el.classList.add('th-'+THEMES[n].css);
+  scLMarkers();
+}
+function scPins(){
+  if(!SC.meta)return;
+  const a=SC.meta.affine,g={};
+  allEv().filter(e=>e.lat!=null&&dday(e)>=0).forEach(e=>(g[e.key]??=[]).push(e));
+  SC.pins=g;
+  const list=Object.entries(g).map(([k,es])=>{const lng=es[0].lng,lat=es[0].lat;
+    return{k,es,u:a.u[0]*lng+a.u[1]*lat+a.u[2],v:a.v[0]*lng+a.v[1]*lat+a.v[2],hot:es.some(e=>dday(e)<=30)}})
+    .filter(p=>p.u>=0&&p.u<=1&&p.v>=0&&p.v<=1).sort((x,y)=>x.hot-y.hot);
+  $s('.pins').innerHTML=list.map(p=>`<button type="button" class="spin${p.hot?'':' later'}" data-key="${esc(p.k)}" style="left:${(p.u*100).toFixed(3)}%;top:${(p.v*100).toFixed(3)}%" aria-label="${esc(p.es.map(e=>e.name).join(', '))}"><i></i>${p.es.length>1?`<b>${p.es.length}</b>`:''}</button>`).join('');
+  scPinSel();scLMarkers();
+}
+function scPinSel(){$('scene').querySelectorAll('.spin').forEach(p=>p.classList.toggle('sel',p.dataset.key===SC.sel))}
+function scMapApply(){
+  $s('.mi').style.transform=`translate(${SC.px}px,${SC.py}px) scale(${SC.z})`;
+  $s('.sc-map').style.setProperty('--ps',SC.mode==='korea'?1/(SC.s*SC.z):1);
+}
+function scClamp(){const m=$s('.sc-map'),w=m.offsetWidth,h=m.offsetHeight;SC.px=Math.min(0,Math.max(w-w*SC.z,SC.px));SC.py=Math.min(0,Math.max(h-h*SC.z,SC.py))}
+function scZoomAt(lx,ly,nz){nz=Math.max(1,Math.min(6,nz));SC.px=lx-(lx-SC.px)*(nz/SC.z);SC.py=ly-(ly-SC.py)*(nz/SC.z);SC.z=nz;scClamp();scMapApply()}
+function scMapInit(){
+  const mp=$s('.sc-map'),pts=new Map();let prev=null;
+  const local=(cx,cy)=>{const r=mp.getBoundingClientRect();return[(cx-r.left)/SC.s,(cy-r.top)/SC.s]};
+  const snap=()=>{const a=[...pts.values()];prev=a.length>=2?{mx:(a[0][0]+a[1][0])/2,my:(a[0][1]+a[1][1])/2,d:Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1])}:a.length?{mx:a[0][0],my:a[0][1],d:0}:null};
+  let start=null;
+  mp.addEventListener('wheel',e=>{if(SC.mode!=='korea')return;e.preventDefault();const[lx,ly]=local(e.clientX,e.clientY);scZoomAt(lx,ly,SC.z*Math.exp(-e.deltaY*0.0018))},{passive:false});
+  mp.addEventListener('pointerdown',e=>{if(SC.mode!=='korea')return;pts.set(e.pointerId,[e.clientX,e.clientY]);if(pts.size===1){SC.dragged=false;start=[e.clientX,e.clientY]}snap()});
+  mp.addEventListener('pointermove',e=>{
+    if(!pts.has(e.pointerId)||!prev)return;pts.set(e.pointerId,[e.clientX,e.clientY]);
+    const a=[...pts.values()];
+    if(!SC.dragged){if(a.length<2&&Math.hypot(a[0][0]-start[0],a[0][1]-start[1])<6)return;SC.dragged=true;mp.classList.add('drag');try{mp.setPointerCapture(e.pointerId)}catch(_){}}
+    const mx=a.length>=2?(a[0][0]+a[1][0])/2:a[0][0],my=a.length>=2?(a[0][1]+a[1][1])/2:a[0][1];
+    if(a.length>=2&&prev.d>0){const d=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]);const[lx,ly]=local(mx,my);scZoomAt(lx,ly,SC.z*d/prev.d)}
+    SC.px+=(mx-prev.mx)/SC.s;SC.py+=(my-prev.my)/SC.s;scClamp();scMapApply();snap();
+  });
+  const up=e=>{pts.delete(e.pointerId);snap();if(!pts.size)mp.classList.remove('drag')};
+  mp.addEventListener('pointerup',up);mp.addEventListener('pointercancel',up);
+}
+
+// ----- 명단: 클립보드의 한지가 앞으로 펼쳐집니다
+function scPaperRect(){const b=scBox('participants');return{x:SC.L+b.x,y:SC.T+b.y,w:b.w,h:b.h}}
+function scPaperFrom(p){ // 화면 속 클립보드 자리로 옮겨 놓는 transform
+  p.style.transform='translate(-50%,-50%)';const r1=p.getBoundingClientRect(),r0=scPaperRect();
+  return `translate(${r0.x-r1.left}px,${r0.y-r1.top}px) translate(-50%,-50%) scale(${r0.w/r1.width},${r0.h/r1.height}) rotate(7deg)`;
+}
+function scPaperOpen(){
+  scPaperRender();const p=$s('.fx-paper');
+  p.style.transition='none';p.style.transformOrigin='0 0';p.style.transform=scPaperFrom(p);void p.offsetWidth;
+  p.style.transition='';requestAnimationFrame(()=>p.style.transform='translate(-50%,-50%)');
+}
+function scPaperClose(instant){const p=$s('.fx-paper');if(instant){p.style.transition='none';p.style.transform='translate(-50%,-50%)';void p.offsetWidth;p.style.transition='';return}
+  const t=scPaperFrom(p);p.style.transition='none';p.style.transform='translate(-50%,-50%)';void p.offsetWidth;p.style.transition='';p.style.transform=t}
+function scPaperRender(){
+  const rows=rosterAll(),t=SC.team;
+  const fr=rows.map(r=>({...r,list:t?r.list.filter(x=>x.team===t):r.list})).filter(r=>r.list.length),n=fr.reduce((s,r)=>s+r.list.length,0);
+  let h=`<div class="seal">參<br>加</div><h2>참가자 명단</h2><p class="ps">${rows.length?`다가오는 대회 ${fr.length}개 · ${n}명`:'아직 등록된 참가자가 없어요'}</p>
+  <div class="tf">${['',...TEAMS].map(x=>`<button type="button" data-team="${esc(x)}" aria-pressed="${x===t}">${esc(x||'전체')}</button>`).join('')}</div>`;
+  if(!fr.length)h+=`<div class="empty">${rows.length?'이 소속의 참가자가 없어요.':'대동여지도 대회 지도에서 대회를 고른 뒤<br>참가 등록을 해 주세요.'}<br><button type="button" data-act="to-korea">대회 지도 보기</button></div>`;
+  else h+=`<table><thead><tr><th>일시</th><th>대회 · 참가자</th></tr></thead><tbody>${fr.map(({e,list})=>{const f=fmtDate(e);
+    return `<tr><td class="d">${f.md}(${f.wd})<small>${startTxt(e.start)}</small></td><td><button type="button" class="evb" data-id="${esc(e.id)}">${esc(e.name)}</button><small class="v">${esc(e.venue||e.region||'')}</small><div style="margin-top:6px">${list.map(x=>`<span class="nm ${scTeamCls(x.team)}">${esc(x.name)}<em>${esc(x.team)}${x.course?' · '+esc(x.course):''}</em></span>`).join('')}</div></td></tr>`}).join('')}</tbody></table>`;
+  h+=`<div class="foot"><button type="button" data-act="roster-app">명단 편집·PDF 저장은 지도 앱에서</button></div>`;
+  $s('.pp').innerHTML=h;
+}
+
+// ----- 지구본: 끌어서 돌리는 정사영 지구본 (Natural Earth 해안선)
+async function scGlobeInit(){
+  if(!SC.land){SC.land=[];try{SC.land=(await fetch('scene/land.json').then(r=>r.json())).flatMap(p=>Array.isArray(p[0][0])?p:[p])}catch(_){}}
+  scGlobeSize();
+}
+function scGlobeSize(){const g=$s('.sc-globe'),c=g.querySelector('canvas');c.width=c.height=Math.round(Math.min(2400,g.offsetWidth*SC.s*(devicePixelRatio||1)));scGlobeDraw()}
+let scGlobeRaf=0;const scGlobeLater=()=>{if(!scGlobeRaf)scGlobeRaf=requestAnimationFrame(()=>{scGlobeRaf=0;scGlobeDraw()})};
+function scGlobeDraw(){
+  const c=$s('.sc-globe canvas'),x=c.getContext('2d'),W=c.width,R=W/2,rad=Math.PI/180;if(!W)return;
+  const l0=SC.rot.lam*rad,p0=SC.rot.phi*rad,sp0=Math.sin(p0),cp0=Math.cos(p0),roll=23.5*rad,cr=Math.cos(roll),sr=Math.sin(roll),u=W/400;
+  const P=(lon,lat)=>{const l=lon*rad-l0,p=lat*rad,cp=Math.cos(p),sp=Math.sin(p),cl=Math.cos(l);
+    let X=cp*Math.sin(l),Y=cp0*sp-sp0*cp*cl;const v=sp0*sp+cp0*cp*cl>=0;
+    if(!v){const n=Math.hypot(X,Y)||1;X/=n;Y/=n}
+    return[R+(X*cr+Y*sr)*R,R-(-X*sr+Y*cr)*R,v]};
+  const line=pts=>{let on=false;x.beginPath();pts.forEach(([lo,la])=>{const[a,b,v]=P(lo,la);if(v){on?x.lineTo(a,b):x.moveTo(a,b);on=true}else on=false});x.stroke()};
+  x.clearRect(0,0,W,W);x.save();x.beginPath();x.arc(R,R,R,0,7);x.clip();
+  x.fillStyle='#e2d2ac';x.fillRect(0,0,W,W);
+  x.strokeStyle='rgba(143,123,92,.65)';x.lineWidth=Math.max(1,u*.8);
+  for(let lo=-180;lo<180;lo+=15){const a=[];for(let la=-90;la<=90;la+=3)a.push([lo,la]);line(a)}
+  for(let la=-75;la<=75;la+=15){const a=[];for(let lo=-180;lo<=180;lo+=3)a.push([lo,la]);line(a)}
+  x.fillStyle='#a9895c';
+  SC.land.forEach(r=>{let any=false;x.beginPath();r.forEach(([lo,la],i)=>{const[a,b,v]=P(lo,la);any=any||v;i?x.lineTo(a,b):x.moveTo(a,b)});if(any)x.fill()});
+  x.strokeStyle='#5e4a33';x.lineWidth=Math.max(1,u);SC.land.forEach(line);
+  const gr=x.createRadialGradient(R*.68,R*.55,R*.05,R,R,R);gr.addColorStop(0,'rgba(255,250,235,.32)');gr.addColorStop(.55,'rgba(255,250,235,0)');gr.addColorStop(1,'rgba(70,45,20,.45)');
+  x.fillStyle=gr;x.fillRect(0,0,W,W);
+  SC.gpts=[];
+  const mk=(lo,la,col,rr,id,label)=>{const[a,b,v]=P(lo,la);if(!v)return;x.beginPath();x.arc(a,b,rr,0,7);x.fillStyle=col;x.fill();x.lineWidth=rr*.4;x.strokeStyle='#fff8ec';x.stroke();SC.gpts.push({a,b,id});
+    if(label){x.font=`800 ${13*u}px "Gothic A1",sans-serif`;x.lineWidth=4*u;x.strokeStyle='rgba(243,236,220,.95)';x.strokeText(label,a+rr+4*u,b+4*u);x.fillStyle='#2a1d12';x.fillText(label,a+rr+4*u,b+4*u)}};
+  WORLD_RACES.forEach((r,i)=>mk(r[3],r[2],r[5]?'#c0392b':'#2f7f9a',(SC.gsel===i?8:5.5)*u,i,SC.gsel===i?r[0]:''));
+  mk(127.8,36.3,'#e0482c',(SC.gsel==='kr'?8:6.5)*u,'kr',SC.gsel==='kr'?'대한민국':'');
+  x.restore();x.beginPath();x.arc(R,R,R-u,0,7);x.strokeStyle='rgba(60,40,20,.45)';x.lineWidth=2*u;x.stroke();
+}
+function scGlobeHit(e){const c=$s('.sc-globe canvas'),r=c.getBoundingClientRect(),k=c.width/r.width,px=(e.clientX-r.left)*k,py=(e.clientY-r.top)*k;
+  let best=null,bd=18*k;SC.gpts.forEach(p=>{const d=Math.hypot(p.a-px,p.b-py);if(d<bd){bd=d;best=p.id}});return best}
+function scGlobeInitEvents(){
+  const g=$s('.sc-globe');let gd=null;
+  g.addEventListener('pointerdown',e=>{if(SC.mode!=='world')return;gd={x:e.clientX,y:e.clientY,lam:SC.rot.lam,phi:SC.rot.phi,moved:false};try{g.setPointerCapture(e.pointerId)}catch(_){}});
+  g.addEventListener('pointermove',e=>{
+    if(SC.mode!=='world')return;
+    if(!gd){g.style.cursor=scGlobeHit(e)!=null?'pointer':'';return}
+    const dx=e.clientX-gd.x,dy=e.clientY-gd.y;if(!gd.moved&&Math.hypot(dx,dy)<5)return;
+    gd.moved=true;g.classList.add('drag');const k=180/(Math.PI*g.getBoundingClientRect().width/2);
+    SC.rot.lam=gd.lam-dx*k;SC.rot.phi=Math.max(-70,Math.min(80,gd.phi+dy*k));scGlobeLater();
+  });
+  const up=e=>{if(!gd)return;g.classList.remove('drag');
+    if(!gd.moved){const id=scGlobeHit(e);if(id!=null){SC.gsel=id;scGlobeDraw();scCard(id==='kr'?scKrHTML():scRaceHTML(id))}}
+    gd=null};
+  g.addEventListener('pointerup',up);g.addEventListener('pointercancel',()=>{gd=null;g.classList.remove('drag')});
+}
+function scRaceHTML(i){const r=WORLD_RACES[i];
+  return `<h3>${esc(r[0])}</h3><p class="sub">${esc(r[1])} · ${esc(r[4])}</p>${r[5]?'<p class="hint"><b>★ 월드 마라톤 메이저스</b></p>':''}<p class="hint">세계 대회 일정과 접수 정보는 아직 이 사이트에서 관리하지 않아요. 공식 홈페이지에서 확인해 주세요.</p><br><div class="acts">${r[6]?`<a class="lnk" href="${esc(r[6])}" target="_blank" rel="noopener">공식 홈페이지</a>`:''}</div>`}
+function scKrHTML(){const n=Object.values(SC.pins).reduce((s,a)=>s+a.length,0);
+  return `<h3>대한민국</h3><p class="sub">다가오는 국내 대회 ${n}개</p><div class="acts"><button type="button" class="go" data-act="to-korea">대동여지도에서 대회 보기</button></div>`}
+
+// ----- 열고 닫기
+function showScene(){
+  const sc=$('scene');if(SC.mode)scExit(true);
+  sc.hidden=false;$('homebtn').hidden=true;scLoad();scPins();
+}
+function hideScene(){$('scene').hidden=true;$('homebtn').hidden=false;document.querySelector('.sc-tip').hidden=true;scSetHover(null)}
+function initScene(){
+  const sc=$('scene');
+  scMapInit();scGlobeInitEvents();
+  if(location.hash==='#selftest'||location.hash==='#board'){hideScene();return}
+  showScene();
+  sc.addEventListener('pointermove',e=>{if(!SC.mode)scSetHover(e.target.closest('.sc-tag')?.dataset.k||scHit(e),e)});
+  sc.addEventListener('pointerleave',()=>scSetHover(null));
+  sc.addEventListener('click',e=>{
+    const t=e.target;
+    if(!SC.mode){
+      if(t.closest('.sc-skip')){hideScene();return sceneRoute('korea')}
+      const tg=t.closest('.sc-tag'),key=tg?tg.dataset.k:scHit(e);if(key)scEnter(key);return;
+    }
+    const fx=t.closest('[data-fx]');
+    if(fx){const a=fx.dataset.fx;
+      if(a==='back')return scExit();
+      if(a==='app')return scToApp(()=>sceneRoute(SC.mode==='participants'?'participants':'korea'));
+      if(a==='cardx'){SC.sel=null;SC.gsel=null;scPinSel();if(SC.mode==='world')scGlobeDraw();return scCardClose()}
+      const m=$s('.sc-map'),w=m.offsetWidth/2,h=m.offsetHeight/2;
+      if(SC.style!=='대동여지도'&&SC.lmap){if(a==='zin')SC.lmap.zoomIn();else if(a==='zout')SC.lmap.zoomOut();else if(a==='zreset')SC.lmap.fitBounds(SC_KR);return}
+      if(a==='zin')return scZoomAt(w,h,SC.z*1.6);if(a==='zout')return scZoomAt(w,h,SC.z/1.6);
+      if(a==='zreset'){SC.z=1;SC.px=SC.py=0;return scMapApply()}
+    }
+    const act=t.closest('[data-act]');
+    if(act){const a=act.dataset.act;
+      if(a==='open'){const ev=findEv(act.dataset.id);return scToApp(()=>{setTab('events');if(ev)openEvent(ev)})}
+      if(a==='to-korea'){scExit();return setTimeout(()=>scEnter('korea'),scReduce()?0:900)}
+      if(a==='roster-app')return scToApp(()=>sceneRoute('participants'));
+    }
+    const pin=t.closest('.spin');
+    if(pin&&SC.mode==='korea'){if(SC.dragged)return;SC.sel=pin.dataset.key;scPinSel();return scCard(scGroupHTML(SC.sel))}
+    const li=t.closest('[data-ev]');if(li){const ev=findEv(li.dataset.ev);if(ev)scCard(scEvHTML(ev,li.dataset.from));return}
+    const bk=t.closest('.back[data-key]');if(bk)return scCard(scGroupHTML(bk.dataset.key));
+    const sb=t.closest('[data-style]');if(sb){if(sb.dataset.style!==SC.style){scSetStyle(sb.dataset.style);if(!SC.sel)scCard(scHintHTML('korea'),true)}return}
+    const tf=t.closest('[data-team]');if(tf){SC.team=tf.dataset.team;return scPaperRender()}
+    const evb=t.closest('.evb');if(evb){const r=rosterAll().find(x=>x.e.id===evb.dataset.id),ev=findEv(evb.dataset.id)||(r&&r.e);if(ev)scCard(scEvHTML(ev));return}
+  });
+  document.addEventListener('keydown',e=>{if(e.key!=='Escape'||sc.hidden||!SC.mode)return;if(sc.classList.contains('card')&&SC.mode!=='participants'){scCardClose();SC.sel=null;scPinSel()}else scExit()});
+  $('homebtn').onclick=showScene;
+  let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{if(!sc.hidden)scLoad()},120)});
+}
+initScene();
+fetch('events.json').then(r=>r.json()).then(d=>{init(d);scPins()}).catch(err=>{$('list').innerHTML='<li class="empty">데이터를 불러오지 못했습니다.</li>';console.error(err)});
 }
 </script>
 </body>
