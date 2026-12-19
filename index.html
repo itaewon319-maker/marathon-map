@@ -102,6 +102,8 @@ button{cursor:pointer}
 .past .nm,.past .vn{opacity:.5}
 .empty{color:var(--mute);padding:30px 10px;text-align:center}
 #map{height:100vh;background:#0b0d10;isolation:isolate}
+#map.th-dd{background:#ccc2a8}
+.dd-img{position:absolute;left:0;top:0;transform-origin:0 0;max-width:none!important;pointer-events:none;user-select:none}
 /* tabs */
 .tabs{display:flex;gap:4px;margin:0 18px;padding:4px;background:var(--card);border-radius:12px;flex:none}
 .tabs button{flex:1;min-height:38px;border:0;border-radius:9px;background:transparent;color:var(--mute);font-weight:700;font-size:14px}
@@ -387,6 +389,7 @@ button{cursor:pointer}
 #scene.f-korea .sc-map .mi img.ok{opacity:1}
 .spin{position:absolute;width:0;height:0;padding:0;border:0;background:none;pointer-events:none}
 #scene.f-korea .spin{pointer-events:auto}
+.spin::before{content:'';position:absolute;left:0;top:0;width:calc(var(--pw)*2.4);height:calc(var(--pw)*2.4);border-radius:50%;transform:translate(-50%,-50%) scale(var(--ps))}
 .spin i{position:absolute;left:0;top:0;width:var(--pw);height:var(--pw);border-radius:50%;background:#d8432a;transform:translate(-50%,-50%) scale(var(--ps));box-shadow:0 0 0 calc(var(--pw)*.12) rgba(255,244,228,.9),0 1px 3px rgba(40,10,0,.55);transition:width .3s,height .3s}
 .spin.later i{background:#8e2f25}
 .spin b{display:none;position:absolute;left:0;top:0;transform:translate(-50%,-50%) scale(var(--ps));font:800 9px/1 "Gothic A1",sans-serif;color:#fff;pointer-events:none}
@@ -419,15 +422,7 @@ button{cursor:pointer}
 .fx-bar p{margin:0;flex:1;min-width:0;font-size:12.5px;color:#d9ccb6;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fx-zoom{position:absolute;z-index:5;left:18px;bottom:18px;display:flex;gap:6px;opacity:0;pointer-events:none;transition:opacity .35s}
 #scene.f-korea.shown .fx-zoom{opacity:1;pointer-events:auto}
-/* 액자 지도 모양 바꾸기: 대동여지도 ↔ 지도 앱의 다크·판타지·캐주얼 */
-.fx-style{position:absolute;z-index:6;left:50%;top:64px;transform:translateX(-50%);display:flex;border-radius:999px;overflow:hidden;background:rgba(24,19,14,.82);border:1px solid rgba(255,236,200,.28);box-shadow:0 6px 18px rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:opacity .35s}
-#scene.f-korea.shown .fx-style{opacity:1;pointer-events:auto}
-.fx-style button{background:transparent!important;border:0!important;border-radius:0!important;color:#e9dcc4!important;padding:8px 15px;min-height:0;font-size:13px;font-weight:700;white-space:nowrap}
-.fx-style button[aria-pressed=true]{background:#e9dcc4!important;color:#2a1d12!important}
-.sc-lmap{position:absolute;z-index:4;left:0;top:0;width:0;height:0;background:#1b1d22;opacity:0;pointer-events:none;transition:opacity .45s}
-#scene.f-korea.shown.modern .sc-lmap{opacity:1;pointer-events:auto}
-.sc-lmap.lo .cl{display:none}
-.sc-lmap .leaflet-control-attribution{font-size:9px}
+
 .fx-zoom button{width:40px;height:40px;padding:0;font-size:18px}
 /* 대회 정보 카드 (한지) */
 .fx-card{position:absolute;z-index:6;right:18px;top:72px;max-height:calc(100% - 90px);width:360px;box-sizing:border-box;overflow:auto;overscroll-behavior:contain;background:#f3ecdc;color:#2a241d;border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.5);padding:22px 22px 18px;opacity:0;transform:translateX(24px);pointer-events:none;transition:opacity .35s,transform .35s}
@@ -460,26 +455,26 @@ button{cursor:pointer}
 .fx-paper{position:absolute;z-index:4;left:50%;top:calc(50% + 24px);width:min(760px,94vw);height:min(calc(100vh - 110px),980px);transform:translate(-50%,-50%);background:linear-gradient(135deg,#5f4029,#3b261a);border-radius:16px;padding:44px 16px 16px;box-shadow:0 30px 80px rgba(0,0,0,.6);opacity:0;pointer-events:none;transition:transform .75s cubic-bezier(.65,0,.25,1),opacity .4s,left .35s}
 #scene.f-participants .fx-paper{opacity:1;pointer-events:auto}
 .fx-paper::before{content:"";position:absolute;left:50%;top:10px;width:150px;height:46px;transform:translateX(-50%);border-radius:8px;background:linear-gradient(#e2c27e,#b58d4c 55%,#8f6c34);box-shadow:0 3px 8px rgba(0,0,0,.4)}
-.pp{height:100%;overflow:auto;overscroll-behavior:contain;background:#f3ecdc;border-radius:4px;padding:30px 28px 24px;color:#1d1b19;box-shadow:inset 0 0 40px rgba(150,120,70,.18)}
-.pp h2{margin:0;text-align:center;font-size:26px;font-weight:800;letter-spacing:.04em}
-.pp .ps{margin:6px 0 16px;text-align:center;color:#6b645a;font-size:13px}
-.pp .tf{display:flex;justify-content:center;gap:6px;margin-bottom:14px;flex-wrap:wrap}
-.pp .tf button{padding:6px 14px;border-radius:999px;background:transparent!important;border:1px solid #c9bba3!important;color:#2a241d!important;font-size:13px;font-weight:700}
-.pp .tf button[aria-pressed=true]{background:#1d1b19!important;color:#f3ecdc!important;border-color:#1d1b19!important}
-.pp table{width:100%;border-collapse:collapse;font-size:14px}
-.pp th{text-align:left;font-size:12px;color:#8a8173;font-weight:700;padding:6px 8px;border-bottom:2px solid #1d1b19}
-.pp td{padding:10px 8px;border-bottom:1px solid #d8ccb4;vertical-align:top}
-.pp td.d{white-space:nowrap;font-weight:800;width:74px}.pp td.d small{display:block;color:#8a8173;font-weight:400;font-size:11.5px}
-.pp .evb{padding:0;border:0!important;background:none!important;color:#1d1b19!important;font-weight:800;font-size:14.5px;text-align:left;text-decoration:underline;text-decoration-color:#c9bba3;text-underline-offset:3px;cursor:pointer}
-.pp .evb:hover{color:#b0362a!important}
-.pp td small.v{display:block;color:#8a8173;font-size:12px;margin-top:2px}
-.pp .nm{display:inline-block;margin:0 8px 3px 0;font-weight:700;white-space:nowrap}
-.pp .nm em{font-style:normal;font-weight:400;color:#8a8173;font-size:12px;margin-left:2px}
-.pp .empty{text-align:center;color:#6b645a;padding:40px 10px;line-height:1.8}
-.pp .empty button,.pp .foot button{margin-top:10px;padding:9px 16px;border-radius:999px;background:#b0362a!important;border:0!important;color:#fff!important;font-weight:800}
-.pp .foot{text-align:center;margin-top:18px}
-.pp .foot button{background:transparent!important;border:1px solid #c9bba3!important;color:#2a241d!important;font-weight:700}
-.pp .seal{position:absolute;right:46px;top:72px;width:34px;height:34px;border:2px solid #b0362a;color:#b0362a;font:800 11px/1.1 serif;display:grid;place-items:center;transform:rotate(6deg);opacity:.8}
+.ppr{height:100%;overflow:auto;overscroll-behavior:contain;background:#f3ecdc;border-radius:4px;padding:30px 28px 24px;color:#1d1b19;box-shadow:inset 0 0 40px rgba(150,120,70,.18)}
+.ppr h2{margin:0;text-align:center;font-size:26px;font-weight:800;letter-spacing:.04em}
+.ppr .ps{margin:6px 0 16px;text-align:center;color:#6b645a;font-size:13px}
+.ppr .tf{display:flex;justify-content:center;gap:6px;margin-bottom:14px;flex-wrap:wrap}
+.ppr .tf button{padding:6px 14px;border-radius:999px;background:transparent!important;border:1px solid #c9bba3!important;color:#2a241d!important;font-size:13px;font-weight:700}
+.ppr .tf button[aria-pressed=true]{background:#1d1b19!important;color:#f3ecdc!important;border-color:#1d1b19!important}
+.ppr table{width:100%;border-collapse:collapse;font-size:14px}
+.ppr th{text-align:left;font-size:12px;color:#8a8173;font-weight:700;padding:6px 8px;border-bottom:2px solid #1d1b19}
+.ppr td{padding:10px 8px;border-bottom:1px solid #d8ccb4;vertical-align:top}
+.ppr td.d{white-space:nowrap;font-weight:800;width:74px}.ppr td.d small{display:block;color:#8a8173;font-weight:400;font-size:11.5px}
+.ppr .evb{padding:0;border:0!important;background:none!important;color:#1d1b19!important;font-weight:800;font-size:14.5px;text-align:left;text-decoration:underline;text-decoration-color:#c9bba3;text-underline-offset:3px;cursor:pointer}
+.ppr .evb:hover{color:#b0362a!important}
+.ppr td small.v{display:block;color:#8a8173;font-size:12px;margin-top:2px}
+.ppr .nm{display:inline-block;margin:0 8px 3px 0;font-weight:700;white-space:nowrap}
+.ppr .nm em{font-style:normal;font-weight:400;color:#8a8173;font-size:12px;margin-left:2px}
+.ppr .empty{text-align:center;color:#6b645a;padding:40px 10px;line-height:1.8}
+.ppr .empty button,.ppr .foot button{margin-top:10px;padding:9px 16px;border-radius:999px;background:#b0362a!important;border:0!important;color:#fff!important;font-weight:800}
+.ppr .foot{text-align:center;margin-top:18px}
+.ppr .foot button{background:transparent!important;border:1px solid #c9bba3!important;color:#2a241d!important;font-weight:700}
+.ppr .seal{position:absolute;right:46px;top:72px;width:34px;height:34px;border:2px solid #b0362a;color:#b0362a;font:800 11px/1.1 serif;display:grid;place-items:center;transform:rotate(6deg);opacity:.8}
 @media(min-width:1180px){#scene.f-participants.card .fx-paper{left:calc(50% - 190px)}}
 #homebtn{position:fixed;z-index:1001;top:12px;left:412px;display:flex;align-items:center;gap:6px;padding:8px 13px;border-radius:999px;background:rgba(21,26,33,.88)!important;border:1px solid var(--line)!important;color:var(--ink)!important;font-size:13px;font-weight:700;backdrop-filter:blur(6px);box-shadow:0 6px 18px rgba(0,0,0,.35)}
 #homebtn svg{flex:none}
@@ -492,11 +487,9 @@ button{cursor:pointer}
  .fx-card{left:8px;right:8px;top:auto;bottom:8px;width:auto;max-height:58vh;border-radius:16px 16px 12px 12px;transform:translateY(24px)}
  .fx-card.mini{max-height:none}
  .fx-zoom{left:auto;right:12px;bottom:auto;top:190px;flex-direction:column}
- .fx-style{top:98px;max-width:calc(100% - 16px)}
- .fx-style button{padding:7px 11px;font-size:12px}
  .fx-paper{top:calc(50% + 20px);height:calc(100vh - 80px);padding:40px 8px 8px}
- .pp{padding:22px 14px}.pp .seal{display:none}
- .pp td.d{width:56px}
+ .ppr{padding:22px 14px}.ppr .seal{display:none}
+ .ppr td.d{width:56px}
 }
 @media(prefers-reduced-motion:reduce){.sc-stage,.fx-paper{transition:none}.sc-tag i{animation:none}}
 </style>
@@ -518,9 +511,7 @@ button{cursor:pointer}
 <button type="button" class="sc-skip">지도 앱으로 바로 가기 →</button>
 <div class="fx-bar"><button type="button" data-fx="back">← 서재로</button><h2></h2><p></p><button type="button" data-fx="app">지도 앱</button></div>
 <div class="fx-zoom"><button type="button" data-fx="zin" aria-label="확대">+</button><button type="button" data-fx="zout" aria-label="축소">−</button><button type="button" data-fx="zreset" aria-label="처음 크기로">⟲</button></div>
-<div class="fx-style" role="group" aria-label="지도 모양"><button type="button" data-style="대동여지도">대동여지도</button><button type="button" data-style="다크">다크</button><button type="button" data-style="판타지">판타지</button><button type="button" data-style="캐주얼">캐주얼</button></div>
-<div class="sc-lmap" id="sclmap" aria-label="대회 지도"></div>
-<div class="fx-paper" role="dialog" aria-label="참가자 명단"><div class="pp"></div></div>
+<div class="fx-paper" role="dialog" aria-label="참가자 명단"><div class="ppr"></div></div>
 <div class="fx-card" role="region" aria-label="정보" aria-live="polite"></div>
 </div>
 <div class="sc-tip" hidden></div>
@@ -800,19 +791,49 @@ function themeStyle(src,t){
   });
   return s;
 }
+// ---------- 대동여지도 바탕 지도 ----------
+// 대동여지도(김정호, 1861)는 지금 지도와 축척·방향이 곳곳에서 달라서, 대회 위치를 먼저 그림 위 자리(u,v)로 옮기고
+// 그 그림을 웹 메르카토르 위에 한 장으로 펼칩니다. 두 변환 모두 marathon-desk 의 기준점 7곳(서울·강릉·호미곶·부산·목포·제주·울릉도)에서 구한 값.
+const ddUV=(lng,lat)=>[0.1314633*lng-0.0081789*lat-15.9987384,0.0072464*lng-0.0950888*lat+3.2088647];
+const ddLL=(u,v)=>L.CRS.EPSG3857.unproject(L.point(823899.5*u-78338.3*v+13865858.3,72301.2*u-1430567.4*v+5284725.2));
+const DDMap=L.Layer.extend({
+  onAdd(map){
+    const im=this._img=L.DomUtil.create('img','dd-img leaflet-zoom-animated');
+    im.alt='';im.onload=()=>this._reset();im.src='scene/daedong.jpg';
+    map.getPane('tilePane').appendChild(im);
+    map.on('zoomanim',this._anim,this);map.on('viewreset zoomend resize',this._reset,this);
+    map.getContainer().classList.add('th-dd');map.setMaxZoom(11);this._reset();
+  },
+  onRemove(map){
+    this._img.remove();map.off('zoomanim',this._anim,this);map.off('viewreset zoomend resize',this._reset,this);
+    map.getContainer().classList.remove('th-dd');map.setMaxZoom(18);
+  },
+  _set(f){ // 그림의 세 모서리가 놓일 화면 위치로 행렬 변환
+    const im=this._img,w=im.naturalWidth,h=im.naturalHeight;if(!w)return;
+    const p0=f(ddLL(0,0)),p1=f(ddLL(1,0)),p2=f(ddLL(0,1));
+    im.style.width=w+'px';im.style.height=h+'px';
+    im.style.transform=`matrix(${(p1.x-p0.x)/w},${(p1.y-p0.y)/w},${(p2.x-p0.x)/h},${(p2.y-p0.y)/h},${p0.x},${p0.y})`;
+  },
+  _reset(){const m=this._map;if(m)this._set(ll=>m.latLngToLayerPoint(ll))},
+  _anim(e){const m=this._map;if(m)this._set(ll=>m._latLngToNewLayerPoint(ll,e.zoom,e.center))}
+});
+// 대회 표시 위치: 대동여지도에서는 그림 위 자리, 나머지 지도에서는 실제 좌표
+const evPos=e=>base==='대동여지도'?ddLL(...ddUV(e.lng,e.lat)):L.latLng(e.lat,e.lng);
 const mkGL=style=>{const l=L.maplibreGL({style,attribution:ATTR});l.on('add',()=>korean(l.getMaplibreMap()));return l};
 let posP=null,esriMode=!hasGL;
 const esriBase=n=>n==='캐주얼'||n==='판타지'?esri('World_Light_Gray_Base','World_Light_Gray_Reference'):esri('World_Dark_Gray_Base','World_Dark_Gray_Reference');
 const bases={};
 async function getBase(n){
   if(bases[n])return bases[n];
+  if(n==='대동여지도')return bases[n]=new DDMap();
   if(esriMode)return bases[n]=esriBase(n);
   if(n==='다크')return bases[n]=mkBase('dark');
   posP=posP||fetch('https://tiles.openfreemap.org/styles/positron').then(r=>r.json());
   return bases[n]=mkGL(themeStyle(await posP,THEMES[n]));
 }
-const BASE_NAMES=['다크',...Object.keys(THEMES)];
-let base=BASE_NAMES.includes(localStorage.getItem('mm_base'))?localStorage.getItem('mm_base'):'다크',baseSeq=0;
+const BASE_NAMES=['대동여지도','다크',...Object.keys(THEMES)];
+// 지도는 늘 대동여지도로 시작합니다. 다른 모양은 오른쪽 위 버튼으로 바꿔요.
+let base='대동여지도',baseSeq=0,glChecked=false;
 async function setBase(n){
   const seq=++baseSeq;let l;
   try{l=await getBase(n)}catch(e){console.error(e);l=await getBase('다크');n='다크'}
@@ -821,17 +842,19 @@ async function setBase(n){
   if(!map.hasLayer(l))l.addTo(map);
   base=n;localStorage.setItem('mm_base',n);
   $('map').classList.remove(...Object.values(THEMES).map(t=>'th-'+t.css));
-  if(THEMES[n]&&!esriMode)$('map').classList.add('th-'+THEMES[n].css);
+  const tcss=n==='대동여지도'?'fantasy':THEMES[n]&&!esriMode?THEMES[n].css:'';if(tcss)$('map').classList.add('th-'+tcss);
   document.querySelectorAll('.basemap button').forEach(x=>x.setAttribute('aria-pressed',x.textContent===n));
   if(lastList.length)drawMarkers(lastList);
+  glCheck(l);
   return l;
 }
-setBase(base).then(l=>{
-  if(esriMode||!l||!l.getMaplibreMap)return;
+function glCheck(l){
+  if(glChecked||esriMode||!l||!l.getMaplibreMap)return;glChecked=true;
   // 벡터 지도가 8초 안에 그려지지 않으면 Esri 래스터 지도로 바꿉니다.
   const gl=l.getMaplibreMap();let ok=false;gl&&(gl.loaded()?ok=true:gl.once('load',()=>ok=true));
   setTimeout(()=>{if(ok)return;console.warn('vector map failed, using Esri');esriMode=true;Object.values(bases).forEach(x=>map.removeLayer(x));Object.keys(bases).forEach(k=>delete bases[k]);setBase(base)},8000);
-});
+}
+setBase(base);
 const BM=L.Control.extend({options:{position:'topright'},onAdd(){
   const d=L.DomUtil.create('div','basemap leaflet-bar');
   d.innerHTML=BASE_NAMES.map(k=>`<button aria-pressed="${k===base}">${k}</button>`).join('');
@@ -841,9 +864,9 @@ const BM=L.Control.extend({options:{position:'topright'},onAdd(){
 }});
 new BM().addTo(map);
 const cluster=L.markerClusterGroup({showCoverageOnHover:false,maxClusterRadius:45,spiderfyOnMaxZoom:false,
-  iconCreateFunction:c=>{const ms=c.getAllChildMarkers();const hot=ms.some(m=>m.options.urg==='hot');const n=ms.reduce((s,m)=>s+m.options.n,0);const st=ms.some(m=>m.options.joined)?STAR:'';
-    if(base==='캐주얼')return L.divIcon({html:`<div class="cclu ${hot?'':'cool'}">${n}${st}</div>`,className:'',iconSize:[44,44]});
-    if(base==='판타지')return L.divIcon({html:`<div class="seal ${hot?'':'cool'}"><span>${n}</span>${st}</div>`,className:'',iconSize:[44,44]});
+  iconCreateFunction:c=>{const ib=base==='대동여지도'?'판타지':base,ms=c.getAllChildMarkers();const hot=ms.some(m=>m.options.urg==='hot');const n=ms.reduce((s,m)=>s+m.options.n,0);const st=ms.some(m=>m.options.joined)?STAR:'';
+    if(ib==='캐주얼')return L.divIcon({html:`<div class="cclu ${hot?'':'cool'}">${n}${st}</div>`,className:'',iconSize:[44,44]});
+    if(ib==='판타지')return L.divIcon({html:`<div class="seal ${hot?'':'cool'}"><span>${n}</span>${st}</div>`,className:'',iconSize:[44,44]});
     return L.divIcon({html:`<div class="clu ${hot?'':'cool'}">${n}${st}</div>`,className:'',iconSize:[40,40]})}});
 map.addLayer(cluster);
 const zcls=()=>$('map').classList.toggle('lo',map.getZoom()<9);map.on('zoomend',zcls);zcls();
@@ -1219,6 +1242,7 @@ const courseLabel=e=>{const t=CL_ORDER.filter(x=>e.tags.includes(x));return t.le
 let joinedIds=new Set(),lastList=[];
 // 지도 모양(b)에 맞는 대회 표시. 첫 화면 액자 지도도 같이 씁니다.
 function evIcon(es,b){
+    if(b==='대동여지도')b='판타지';
     const u=es.some(e=>urg(e)==='hot')?'hot':es.some(e=>urg(e)==='later')?'later':'past';
     const n=es.length;
     // 보이는 점은 작게, 누르는 영역은 40px로 넉넉하게
@@ -1239,7 +1263,7 @@ function drawMarkers(list){
   Object.entries(g).forEach(([k,es])=>{
     es.sort((a,b)=>a.date.localeCompare(b.date));
     const {icon,u,n,joined}=evIcon(es,base);
-    const m=L.marker([es[0].lat,es[0].lng],{icon,urg:u,n,joined,keyboard:true,title:es.map(e=>e.name).join(', ')});
+    const m=L.marker(evPos(es[0]),{icon,urg:u,n,joined,keyboard:true,title:es.map(e=>e.name).join(', ')});
     m.on('click',()=>{const c=m.getElement()&&m.getElement().querySelector('.cpin,.flag');if(c){c.classList.remove('bn');void c.offsetWidth;c.classList.add('bn')}showEvents(m,es)});
     cluster.addLayer(m);markers[k]=m;
   });
@@ -1295,6 +1319,7 @@ function render(){
 // 자동 점검용 (#selftest)
 async function selftest(){
   const out=[],wait=ms=>new Promise(r=>setTimeout(r,ms));
+  await setBase('다크'); // 점검은 다크 지도의 표시(.pin)를 기준으로 합니다
   localStorage.removeItem(Store.k);localStorage.removeItem('mm_accounts');renderRoster();
   out.push('loginShown:'+!$('login').hidden);
   $('login').querySelector('.lskip').click();out.push('guest:'+$('login').hidden+' me='+$('me').textContent);
@@ -1577,8 +1602,7 @@ const SC_KEYS=['korea','participants','world'];
 const SC_SETS={wide:{w:1920,h:1080},tall:{w:1080,h:1920}};
 const SC={set:null,meta:null,masks:{},L:0,T:0,w:0,h:0,hover:null,mode:null,s:1,z:1,px:0,py:0,pins:{},sel:null,team:'',rot:{lam:118,phi:14},land:null,gpts:[],gsel:null,dragged:false};
 const $s=q=>$('scene').querySelector(q);
-const SC_STYLES=['대동여지도',...BASE_NAMES],SC_KR=[[33.1,125.0],[38.6,129.6]];
-SC.style=SC_STYLES.includes(localStorage.getItem('mm_scmap'))?localStorage.getItem('mm_scmap'):'대동여지도';SC.lmap=null;SC.lbases={};SC.lmk=null;
+
 const scReduce=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
 const WORLD_RACES=[ // [이름, 도시, 위도, 경도, 열리는 달, 메이저 여부, 공식 홈페이지]
   ['도쿄 마라톤','일본 도쿄',35.69,139.69,'보통 3월',1,'https://www.marathon.tokyo/'],
@@ -1650,10 +1674,18 @@ function scSetHover(key,e){
 }
 
 // ----- 확대: 물건이 화면의 남는 자리를 채우도록 서재 전체를 키웁니다
+const scMob=()=>innerWidth<=820;
+// 지도 처음 상태. 휴대폰에서는 화면을 꽉 채우도록 살짝 확대해서 가운데에 둡니다.
+function scMapHome(){
+  SC.z=1;SC.px=SC.py=0;
+  if(!scMob()||SC.mode!=='korea'||!SC.meta)return;
+  const b=scBox('korea'),W=b.w*SC.s,H=b.h*SC.s,z=Math.max(innerWidth/W,innerHeight/H,1);
+  SC.z=z;SC.px=-b.w*(z-1)/2;SC.py=-b.h*(z-1)/2;
+}
 function scTarget(mode){
   const vw=innerWidth,vh=innerHeight;
   if(mode==='participants')return{x:vw*.3,y:vh*.28,w:vw*.4,h:vh*.44};
-  if(vw<=820)return{x:10,y:142,w:vw-20,h:vh-142-150};
+  if(vw<=820)return mode==='korea'?{x:0,y:0,w:vw,h:vh}:{x:10,y:142,w:vw-20,h:vh-142-150};
   return{x:24,y:108,w:vw-48-384,h:vh-130};
 }
 function scBox(mode){ // 서재 이미지 안에서 물건의 자리(px)
@@ -1669,10 +1701,10 @@ function scZoomTo(mode,instant){
   if(instant)st.style.transition='none';
   st.style.transform=`translate(${ox-SC.L}px,${oy-SC.T}px) scale(${s})`;
   if(instant){void st.offsetWidth;st.style.transition=''}
-  SC.s=s;scMapApply();if(mode==='world')scGlobeSize();
-  if(mode==='korea')setTimeout(scLPlace,instant||scReduce()?0:900);
+  SC.s=s;if(mode==='korea')scMapHome();scMapApply();if(mode==='world')scGlobeSize();
 }
 function scEnter(key){
+  if(key==='korea')return scToApp(()=>sceneRoute('korea'));
   const sc=$('scene');if(SC.mode||!SC.meta||!SC.masks[key])return;
   SC.mode=key;scSetHover(null);
   sc.classList.add('focus','f-'+key);
@@ -1683,7 +1715,7 @@ function scEnter(key){
   if(key==='participants')scPaperOpen();
   if(key==='world')scGlobeInit();
   scZoomTo(key);
-  setTimeout(()=>{if(SC.mode!==key)return;sc.classList.add('shown');if(key==='korea')scSetStyle(SC.style);if(key!=='participants')scCard(scHintHTML(key),true)},scReduce()?0:700);
+  setTimeout(()=>{if(SC.mode!==key)return;sc.classList.add('shown');if(key!=='participants'&&!(key==='korea'&&scMob()))scCard(scHintHTML(key),true)},scReduce()?0:700);
 }
 function scExit(instant){
   const sc=$('scene'),key=SC.mode;if(!key)return;
@@ -1698,14 +1730,13 @@ function scExit(instant){
 function scToApp(fn){scExit(true);hideScene();fn()}
 function sceneRoute(key){
   if(key==='participants'){setTab('roster');if(mobile())setSheet(true,false);openBoard()}
-  else{setTab('events');if(mobile())setSheet(false,false);map.invalidateSize();map.setView([36.2,127.8],7)}
+  else{setTab('events');if(mobile())setSheet(false,false);setBase('대동여지도');map.invalidateSize();map.setView([36.2,127.8],7)}
 }
 
 // ----- 정보 카드
 function scCard(html,mini){const c=$s('.fx-card');c.classList.toggle('mini',!!mini);c.innerHTML=`<button type="button" class="x" data-fx="cardx" aria-label="닫기">✕</button>`+html;c.scrollTop=0;$('scene').classList.add('card')}
 function scCardClose(){$('scene').classList.remove('card')}
 function scHintHTML(k){
-  if(k==='korea')return SC.style==='대동여지도'?`<h3>대동여지도 위의 대회</h3><p class="hint">붉은 핀이 다가오는 대회예요. <b>밝은 핀</b>은 한 달 안에 열려요.<br>핀을 누르면 여기에 대회 정보가 나와요. 숫자가 있는 핀은 같은 장소의 대회 여러 개예요.<br><br>위쪽에서 지도 앱의 <b>다크·판타지·캐주얼</b> 지도로 바꿀 수 있어요.</p>`:`<h3>${esc(SC.style)} 지도</h3><p class="hint">지도 앱과 같은 모양이에요. 표시를 누르면 여기에 대회 정보가 나와요. 숫자는 같은 장소의 대회 수, ★은 우리 회원이 참가하는 대회예요.<br><br>위쪽에서 <b>대동여지도</b>로 돌아갈 수 있어요.</p>`;
   return `<h3>세계의 마라톤</h3><p class="hint">지구본을 끌어서 돌려 보세요. <b>붉은 점</b>은 월드 마라톤 메이저스 7개 대회, 푸른 점은 그 밖의 주요 대회예요. 한국 점을 누르면 국내 대회 지도로 가요.<br><br>세계 대회 일정은 준비 중이라 보통 열리는 달만 적었어요.</p>`;
 }
 function scEvHTML(e,back){
@@ -1725,49 +1756,6 @@ function scGroupHTML(key){
 }
 
 // ----- 액자: 대동여지도 위 대회 핀 (지금 데이터로 그림)
-// ----- 액자 지도 모양: 지도 앱의 다크·판타지·캐주얼 (Leaflet 지도를 액자 자리에 겹쳐 놓음)
-function scLPlace(){
-  if(!SC.lmap&&SC.style==='대동여지도')return;
-  const r=$s('.sc-map').getBoundingClientRect(),el=$('sclmap');
-  Object.assign(el.style,{left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'});
-  if(SC.lmap){SC.lmap.invalidateSize();if(!SC.lfit){SC.lmap.fitBounds(SC_KR);SC.lfit=true}}
-}
-async function scLBase(n){
-  if(SC.lbases[n])return SC.lbases[n];
-  if(esriMode)return SC.lbases[n]=esriBase(n);
-  if(n==='다크')return SC.lbases[n]=mkBase('dark');
-  posP=posP||fetch('https://tiles.openfreemap.org/styles/positron').then(r=>r.json());
-  return SC.lbases[n]=mkGL(themeStyle(await posP,THEMES[n]));
-}
-function scLMarkers(){
-  if(!SC.lmap)return;
-  if(SC.lmk)SC.lmk.remove();
-  joinedIds=new Set(Store.all().map(x=>x.eid));
-  SC.lmk=L.layerGroup(Object.entries(SC.pins).map(([k,es])=>{
-    const{icon,u}=evIcon(es,SC.style);
-    return L.marker([es[0].lat,es[0].lng],{icon,keyboard:true,title:es.map(e=>e.name).join(', '),zIndexOffset:u==='hot'?100:0})
-      .on('click',()=>{SC.sel=k;scPinSel();scCard(scGroupHTML(k))});
-  })).addTo(SC.lmap);
-}
-async function scSetStyle(n){
-  if(!SC_STYLES.includes(n))n='대동여지도';
-  SC.style=n;localStorage.setItem('mm_scmap',n);
-  const sc=$('scene'),el=$('sclmap'),modern=n!=='대동여지도';
-  sc.querySelectorAll('[data-style]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.style===n));
-  sc.classList.toggle('modern',modern);
-  if(!modern)return;
-  if(!SC.lmap){
-    SC.lmap=L.map(el,{zoomControl:false,minZoom:5,maxZoom:16,zoomSnap:0.25,maxBounds:[[30.5,121],[41,134.5]]});
-    SC.lmap.on('zoomend',()=>el.classList.toggle('lo',SC.lmap.getZoom()<9));
-    scLPlace();
-  }
-  const l=await scLBase(n);if(SC.style!==n)return;
-  Object.values(SC.lbases).forEach(x=>{if(x!==l&&SC.lmap.hasLayer(x))SC.lmap.removeLayer(x)});
-  if(!SC.lmap.hasLayer(l))l.addTo(SC.lmap);
-  el.classList.remove(...Object.values(THEMES).map(t=>'th-'+t.css));
-  if(THEMES[n]&&!esriMode)el.classList.add('th-'+THEMES[n].css);
-  scLMarkers();
-}
 function scPins(){
   if(!SC.meta)return;
   const a=SC.meta.affine,g={};
@@ -1777,14 +1765,20 @@ function scPins(){
     return{k,es,u:a.u[0]*lng+a.u[1]*lat+a.u[2],v:a.v[0]*lng+a.v[1]*lat+a.v[2],hot:es.some(e=>dday(e)<=30)}})
     .filter(p=>p.u>=0&&p.u<=1&&p.v>=0&&p.v<=1).sort((x,y)=>x.hot-y.hot);
   $s('.pins').innerHTML=list.map(p=>`<button type="button" class="spin${p.hot?'':' later'}" data-key="${esc(p.k)}" style="left:${(p.u*100).toFixed(3)}%;top:${(p.v*100).toFixed(3)}%" aria-label="${esc(p.es.map(e=>e.name).join(', '))}"><i></i>${p.es.length>1?`<b>${p.es.length}</b>`:''}</button>`).join('');
-  scPinSel();scLMarkers();
+  scPinSel();
 }
 function scPinSel(){$('scene').querySelectorAll('.spin').forEach(p=>p.classList.toggle('sel',p.dataset.key===SC.sel))}
 function scMapApply(){
   $s('.mi').style.transform=`translate(${SC.px}px,${SC.py}px) scale(${SC.z})`;
   $s('.sc-map').style.setProperty('--ps',SC.mode==='korea'?1/(SC.s*SC.z):1);
 }
-function scClamp(){const m=$s('.sc-map'),w=m.offsetWidth,h=m.offsetHeight;SC.px=Math.min(0,Math.max(w-w*SC.z,SC.px));SC.py=Math.min(0,Math.max(h-h*SC.z,SC.py))}
+function scClamp(){
+  const m=$s('.sc-map'),w=m.offsetWidth,h=m.offsetHeight;
+  if(!scMob()){SC.px=Math.min(0,Math.max(w-w*SC.z,SC.px));SC.py=Math.min(0,Math.max(h-h*SC.z,SC.py));return}
+  // 휴대폰: 지도가 화면보다 크면 화면을 꽉 채우게, 작으면 화면 안에서만 움직이게
+  const r=m.getBoundingClientRect(),ax=(start,len,V,p)=>{const W=len*SC.z,lo=Math.min(0,V-W),hi=Math.max(0,V-W),x=Math.min(hi,Math.max(lo,start+p*SC.s));return(x-start)/SC.s};
+  SC.px=ax(r.left,r.width,innerWidth,SC.px);SC.py=ax(r.top,r.height,innerHeight,SC.py);
+}
 function scZoomAt(lx,ly,nz){nz=Math.max(1,Math.min(6,nz));SC.px=lx-(lx-SC.px)*(nz/SC.z);SC.py=ly-(ly-SC.py)*(nz/SC.z);SC.z=nz;scClamp();scMapApply()}
 function scMapInit(){
   const mp=$s('.sc-map'),pts=new Map();let prev=null;
@@ -1827,7 +1821,7 @@ function scPaperRender(){
   else h+=`<table><thead><tr><th>일시</th><th>대회 · 참가자</th></tr></thead><tbody>${fr.map(({e,list})=>{const f=fmtDate(e);
     return `<tr><td class="d">${f.md}(${f.wd})<small>${startTxt(e.start)}</small></td><td><button type="button" class="evb" data-id="${esc(e.id)}">${esc(e.name)}</button><small class="v">${esc(e.venue||e.region||'')}</small><div style="margin-top:6px">${list.map(x=>`<span class="nm ${scTeamCls(x.team)}">${esc(x.name)}<em>${esc(x.team)}${x.course?' · '+esc(x.course):''}</em></span>`).join('')}</div></td></tr>`}).join('')}</tbody></table>`;
   h+=`<div class="foot"><button type="button" data-act="roster-app">명단 편집·PDF 저장은 지도 앱에서</button></div>`;
-  $s('.pp').innerHTML=h;
+  $s('.ppr').innerHTML=h;
 }
 
 // ----- 지구본: 끌어서 돌리는 정사영 지구본 (Natural Earth 해안선)
@@ -1909,21 +1903,19 @@ function initScene(){
       if(a==='app')return scToApp(()=>sceneRoute(SC.mode==='participants'?'participants':'korea'));
       if(a==='cardx'){SC.sel=null;SC.gsel=null;scPinSel();if(SC.mode==='world')scGlobeDraw();return scCardClose()}
       const m=$s('.sc-map'),w=m.offsetWidth/2,h=m.offsetHeight/2;
-      if(SC.style!=='대동여지도'&&SC.lmap){if(a==='zin')SC.lmap.zoomIn();else if(a==='zout')SC.lmap.zoomOut();else if(a==='zreset')SC.lmap.fitBounds(SC_KR);return}
       if(a==='zin')return scZoomAt(w,h,SC.z*1.6);if(a==='zout')return scZoomAt(w,h,SC.z/1.6);
-      if(a==='zreset'){SC.z=1;SC.px=SC.py=0;return scMapApply()}
+      if(a==='zreset'){scMapHome();return scMapApply()}
     }
     const act=t.closest('[data-act]');
     if(act){const a=act.dataset.act;
       if(a==='open'){const ev=findEv(act.dataset.id);return scToApp(()=>{setTab('events');if(ev)openEvent(ev)})}
-      if(a==='to-korea'){scExit();return setTimeout(()=>scEnter('korea'),scReduce()?0:900)}
+      if(a==='to-korea')return scToApp(()=>sceneRoute('korea'));
       if(a==='roster-app')return scToApp(()=>sceneRoute('participants'));
     }
     const pin=t.closest('.spin');
     if(pin&&SC.mode==='korea'){if(SC.dragged)return;SC.sel=pin.dataset.key;scPinSel();return scCard(scGroupHTML(SC.sel))}
     const li=t.closest('[data-ev]');if(li){const ev=findEv(li.dataset.ev);if(ev)scCard(scEvHTML(ev,li.dataset.from));return}
     const bk=t.closest('.back[data-key]');if(bk)return scCard(scGroupHTML(bk.dataset.key));
-    const sb=t.closest('[data-style]');if(sb){if(sb.dataset.style!==SC.style){scSetStyle(sb.dataset.style);if(!SC.sel)scCard(scHintHTML('korea'),true)}return}
     const tf=t.closest('[data-team]');if(tf){SC.team=tf.dataset.team;return scPaperRender()}
     const evb=t.closest('.evb');if(evb){const r=rosterAll().find(x=>x.e.id===evb.dataset.id),ev=findEv(evb.dataset.id)||(r&&r.e);if(ev)scCard(scEvHTML(ev));return}
   });
