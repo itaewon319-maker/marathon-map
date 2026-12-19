@@ -51,7 +51,7 @@ button{cursor:pointer}
 .pick small{font-size:11px;color:var(--mute)}
 .pick b{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .pick.on{border-color:var(--hot)}.pick.on b{color:var(--hot)}
-#picker{position:fixed;inset:0;z-index:2500;background:rgba(5,7,10,.7);display:grid;place-items:center;padding:16px}
+#picker{position:fixed;inset:0;z-index:4600;background:rgba(5,7,10,.7);display:grid;place-items:center;padding:16px}
 #picker[hidden]{display:none}
 .pk{width:100%;max-width:360px;max-height:80vh;max-height:80dvh;display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.6)}
 .pk header{padding:16px 16px 10px}
@@ -150,7 +150,7 @@ button{cursor:pointer}
 .jform>button{background:var(--hot);border-color:var(--hot);color:#fff;font-weight:800;min-height:40px}
 .jmsg{font-size:12px;color:var(--ok);min-height:1em}
 /* full board */
-#board{position:fixed;inset:0;z-index:2000;background:rgba(5,7,10,.75);overflow:auto;padding:24px}
+#board{position:fixed;inset:0;z-index:4500;background:rgba(5,7,10,.75);overflow:auto;padding:24px}
 #board[hidden]{display:none}
 .bd{max-width:1000px;margin:0 auto;background:#f3f5f8;color:#1a2230;border-radius:20px;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.5)}
 .bd header{background:#1d2738;color:#fff;padding:24px 28px;display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
@@ -193,7 +193,7 @@ button{cursor:pointer}
 .t-my{background:#ff5a1f33;color:#ffb08f}
 #mpwbox{position:fixed;inset:0;z-index:3500;background:rgba(5,7,10,.82);display:grid;place-items:center;padding:20px}
 #mpwbox[hidden]{display:none}
-#rosted{position:fixed;inset:0;z-index:3000;background:rgba(5,7,10,.82);display:grid;place-items:center;padding:20px;overflow:auto}
+#rosted{position:fixed;inset:0;z-index:4600;background:rgba(5,7,10,.82);display:grid;place-items:center;padding:20px;overflow:auto}
 #rosted[hidden]{display:none}
 .re{max-width:440px}
 .re-ev{color:var(--ink)!important;font-weight:700;font-size:14px!important}
@@ -456,25 +456,21 @@ button{cursor:pointer}
 #scene.f-participants .fx-paper{opacity:1;pointer-events:auto}
 .fx-paper::before{content:"";position:absolute;left:50%;top:10px;width:150px;height:46px;transform:translateX(-50%);border-radius:8px;background:linear-gradient(#e2c27e,#b58d4c 55%,#8f6c34);box-shadow:0 3px 8px rgba(0,0,0,.4)}
 .ppr{height:100%;overflow:auto;overscroll-behavior:contain;background:#f3ecdc;border-radius:4px;padding:30px 28px 24px;color:#1d1b19;box-shadow:inset 0 0 40px rgba(150,120,70,.18)}
-.ppr h2{margin:0;text-align:center;font-size:26px;font-weight:800;letter-spacing:.04em}
-.ppr .ps{margin:6px 0 16px;text-align:center;color:#6b645a;font-size:13px}
-.ppr .tf{display:flex;justify-content:center;gap:6px;margin-bottom:14px;flex-wrap:wrap}
-.ppr .tf button{padding:6px 14px;border-radius:999px;background:transparent!important;border:1px solid #c9bba3!important;color:#2a241d!important;font-size:13px;font-weight:700}
-.ppr .tf button[aria-pressed=true]{background:#1d1b19!important;color:#f3ecdc!important;border-color:#1d1b19!important}
-.ppr table{width:100%;border-collapse:collapse;font-size:14px}
-.ppr th{text-align:left;font-size:12px;color:#8a8173;font-weight:700;padding:6px 8px;border-bottom:2px solid #1d1b19}
-.ppr td{padding:10px 8px;border-bottom:1px solid #d8ccb4;vertical-align:top}
-.ppr td.d{white-space:nowrap;font-weight:800;width:74px}.ppr td.d small{display:block;color:#8a8173;font-weight:400;font-size:11.5px}
-.ppr .evb{padding:0;border:0!important;background:none!important;color:#1d1b19!important;font-weight:800;font-size:14.5px;text-align:left;text-decoration:underline;text-decoration-color:#c9bba3;text-underline-offset:3px;cursor:pointer}
-.ppr .evb:hover{color:#b0362a!important}
-.ppr td small.v{display:block;color:#8a8173;font-size:12px;margin-top:2px}
-.ppr .nm{display:inline-block;margin:0 8px 3px 0;font-weight:700;white-space:nowrap}
-.ppr .nm em{font-style:normal;font-weight:400;color:#8a8173;font-size:12px;margin-left:2px}
-.ppr .empty{text-align:center;color:#6b645a;padding:40px 10px;line-height:1.8}
-.ppr .empty button,.ppr .foot button{margin-top:10px;padding:9px 16px;border-radius:999px;background:#b0362a!important;border:0!important;color:#fff!important;font-weight:800}
-.ppr .foot{text-align:center;margin-top:18px}
-.ppr .foot button{background:transparent!important;border:1px solid #c9bba3!important;color:#2a241d!important;font-weight:700}
-.ppr .seal{position:absolute;right:46px;top:72px;width:34px;height:34px;border:2px solid #b0362a;color:#b0362a;font:800 11px/1.1 serif;display:grid;place-items:center;transform:rotate(6deg);opacity:.8}
+/* 서재 명단: 지도 앱의 명단(필터·표)을 한지 색으로 */
+.ppr{--bg:#f3ecdc;--panel:#efe6d2;--card:#e9dfc8;--card2:#e2d6bb;--line:#cdbf9f;--ink:#2a241d;--mute:#7a7062}
+.ppr .bd{background:transparent;color:#1d1b19;box-shadow:none;border-radius:0;max-width:none}
+.ppr .bd header{background:transparent;color:#1d1b19;padding:4px 2px 14px;border-bottom:2px solid #1d1b19}
+.ppr .bd header p{color:#6b645a}
+.ppr .bd header button{background:transparent;border-color:#bfae8e;color:#2a241d}
+.ppr .bd [data-pdf]{background:#b0362a;border-color:#b0362a;color:#fff}
+.ppr .bd table{background:transparent}
+.ppr .bd th{background:transparent;color:#7a7062;border-bottom:1px solid #cdbf9f}
+.ppr .bd td{border-bottom:1px solid #ddd0b6}
+.ppr .bd tr:nth-child(even) td{background:rgba(120,90,40,.05)}
+.ppr .bd td small{color:#7a7062}
+.ppr .rebtn{background:#2a241d;border-color:#2a241d}
+.ppr .rfpanel{background:#ebe2cd}
+.ppr .rempty button{background:#b0362a;border-color:#b0362a;color:#fff}
 @media(min-width:1180px){#scene.f-participants.card .fx-paper{left:calc(50% - 190px)}}
 #homebtn{position:fixed;z-index:1001;top:12px;left:412px;display:flex;align-items:center;gap:6px;padding:8px 13px;border-radius:999px;background:rgba(21,26,33,.88)!important;border:1px solid var(--line)!important;color:var(--ink)!important;font-size:13px;font-weight:700;backdrop-filter:blur(6px);box-shadow:0 6px 18px rgba(0,0,0,.35)}
 #homebtn svg{flex:none}
@@ -488,8 +484,7 @@ button{cursor:pointer}
  .fx-card.mini{max-height:none}
  .fx-zoom{left:auto;right:12px;bottom:auto;top:190px;flex-direction:column}
  .fx-paper{top:calc(50% + 20px);height:calc(100vh - 80px);padding:40px 8px 8px}
- .ppr{padding:22px 14px}.ppr .seal{display:none}
- .ppr td.d{width:56px}
+ .ppr{padding:16px 10px}
 }
 @media(prefers-reduced-motion:reduce){.sc-stage,.fx-paper{transition:none}.sc-tag i{animation:none}}
 </style>
@@ -979,17 +974,36 @@ function rfBarHTML(){
   <div class="rfpanel"${rfOpen?'':' hidden'}><div class="fhead"><span>여러 개 선택할 수 있어요</span>${n?'<button type="button" data-rfclear>선택 해제</button>':''}</div><div class="pickrow rfbar">${Object.keys(RPICKS).map(g=>{const v=[...RF[g]].map(x=>lab(g,x));
     return `<button class="pick${v.length?' on':''}" data-pick="${g}"><small>${RPICKS[g].t}</small><b>${v.length?esc(v.length>1?(g==='revent'?v[0].replace(/^\S+\s/,''):v[0])+' 외 '+(v.length-1):(g==='revent'?v[0].replace(/^\S+\s/,''):v[0])):'전체'}</b></button>`}).join('')}</div></div><div class="active rfchips">${chips}</div>`;
 }
-function renderRoster(){
-  const js=[...new Set(Store.all().map(x=>x.eid))].sort().join();
-  if(js!==[...joinedIds].sort().join()&&lastList.length)setTimeout(()=>drawMarkers(lastList));
-  const all=rosterAll();rosterN=all.reduce((s,r)=>s+r.list.length,0);
-  $('rcount').textContent=rosterN?' '+rosterN:'';
+// 참가 명단 화면(필터 + 표). 지도 앱 '참가 명단' 탭과 서재 책상 위 명단이 같이 씁니다.
+function rosterHTML(sc){
+  const all=rosterAll();
   // 없어진 대회·사람은 필터에서 뺍니다
   if(rfN()){const ok={};for(const g in RPICKS)ok[g]=new Set(RPICKS[g].o().map(x=>x[0]));for(const g in RF)[...RF[g]].forEach(v=>{if(!ok[g].has(v))RF[g].delete(v)})}
   const rows=rosterData();
-  if(all.length&&!rows.length){$('roster').innerHTML=rfBarHTML()+`<div class="rempty">조건에 맞는 참가자가 없어요.<br><button data-rfclear>필터 초기화</button></div>`;return}
-  if(!rows.length){$('roster').innerHTML=`<div class="rempty">아직 등록된 참가자가 없어요.<br><b>대회보기</b>에서 대회를 고른 뒤<br><b>참가 등록</b>을 눌러 주세요.<br><button data-go="events">대회보기로 가기</button></div>`;return}
-  $('roster').innerHTML=rfBarHTML()+boardHTML(rows,true)+`<div class="rhint">대회 이름을 누르면 지도에서 열려요. ${cloud?'모든 회원이 같은 명단을 봅니다.':'명단은 이 기기의 브라우저에 저장됩니다.'}</div>`;
+  if(all.length&&!rows.length)return rfBarHTML()+`<div class="rempty">조건에 맞는 참가자가 없어요.<br><button data-rfclear>필터 초기화</button></div>`;
+  if(!rows.length)return `<div class="rempty">아직 등록된 참가자가 없어요.<br><b>대회보기</b>에서 대회를 고른 뒤<br><b>참가 등록</b>을 눌러 주세요.<br><button data-go="events">대회보기로 가기</button></div>`;
+  return rfBarHTML()+boardHTML(rows,true)+`<div class="rhint">대회 이름을 누르면 ${sc?'대회 정보가 나와요':'지도에서 열려요'}. ${cloud?'모든 회원이 같은 명단을 봅니다.':'명단은 이 기기의 브라우저에 저장됩니다.'}</div>`;
+}
+function renderRoster(){
+  const js=[...new Set(Store.all().map(x=>x.eid))].sort().join();
+  if(js!==[...joinedIds].sort().join()&&lastList.length)setTimeout(()=>drawMarkers(lastList));
+  rosterN=rosterAll().reduce((s,r)=>s+r.list.length,0);
+  $('rcount').textContent=rosterN?' '+rosterN:'';
+  $('roster').innerHTML=rosterHTML(false);
+  scPaperSync();
+}
+// 명단 화면 누르기(필터·크게 보기·PDF·명단 편집·내 참가 취소). sc: 서재 명단에서 누른 경우
+function rosterClick(e,sc){
+  if(e.target.closest('[data-go]'))return sc?scToApp(()=>sceneRoute('korea')):setTab('events');
+  const pk=e.target.closest('[data-pick]');if(pk)return openPicker(pk.dataset.pick);
+  if(e.target.closest('[data-rfclear]')){for(const g in RF)RF[g].clear();return renderRoster()}
+  if(e.target.closest('.rfbtn')){rfOpen=!rfOpen;return renderRoster()}
+  const rc=e.target.closest('[data-rfg]');if(rc){RF[rc.dataset.rfg].delete(rc.dataset.v);return renderRoster()}
+  if(e.target.closest('[data-board]'))return openBoard();
+  const pb=e.target.closest('[data-pdf]');if(pb)return exportPDF(pb);
+  const l=e.target.closest('.evl');if(l){const x=findEv(l.dataset.id);if(x)sc?scCard(scEvHTML(x)):openEvent(x);return}
+  const rb=e.target.closest('[data-redit]');if(rb)return openRosterEdit(rb.dataset.redit);
+  const cb=e.target.closest('.jcancel');if(cb&&armCancel(cb))refreshJoins();
 }
 function openBoard(){
   const rows=rosterData();if(!rows.length)return;
@@ -1569,18 +1583,7 @@ function init(data){
   initSwipe();
   $('list').onclick=e=>{const c=e.target.closest('.card');if(c)openEvent(findEv(c.dataset.id))};
   document.querySelector('.tabs').onclick=e=>{const b=e.target.closest('button[data-tab]');if(b)setTab(b.dataset.tab)};
-  $('roster').onclick=e=>{
-    if(e.target.closest('[data-go]'))return setTab('events');
-    const pk=e.target.closest('[data-pick]');if(pk)return openPicker(pk.dataset.pick);
-    if(e.target.closest('[data-rfclear]')){for(const g in RF)RF[g].clear();return renderRoster()}
-    if(e.target.closest('.rfbtn')){rfOpen=!rfOpen;return renderRoster()}
-    const rc=e.target.closest('[data-rfg]');if(rc){RF[rc.dataset.rfg].delete(rc.dataset.v);return renderRoster()}
-    if(e.target.closest('[data-board]'))return openBoard();
-    const pb=e.target.closest('[data-pdf]');if(pb)return exportPDF(pb);
-    const l=e.target.closest('.evl');if(l){const x=findEv(l.dataset.id);if(x)openEvent(x);return}
-    const rb=e.target.closest('[data-redit]');if(rb)return openRosterEdit(rb.dataset.redit);
-    const cb=e.target.closest('.jcancel');if(cb&&armCancel(cb))refreshJoins();
-  };
+  $('roster').onclick=e=>rosterClick(e,false);
   $('board').onclick=e=>{const pb=e.target.closest('[data-pdf]');if(pb)return exportPDF(pb);if(e.target===$('board')||e.target.closest('[data-close]'))$('board').hidden=true};
   document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('board').hidden=true;$('picker').hidden=true;$('addev').hidden=true;$('rosted').hidden=true}});
   initLogin();if(location.hash!=='#selftest')initCloud(); // 자동 점검은 이 기기 저장으로
@@ -1811,17 +1814,8 @@ function scPaperOpen(){
 }
 function scPaperClose(instant){const p=$s('.fx-paper');if(instant){p.style.transition='none';p.style.transform='translate(-50%,-50%)';void p.offsetWidth;p.style.transition='';return}
   const t=scPaperFrom(p);p.style.transition='none';p.style.transform='translate(-50%,-50%)';void p.offsetWidth;p.style.transition='';p.style.transform=t}
-function scPaperRender(){
-  const rows=rosterAll(),t=SC.team;
-  const fr=rows.map(r=>({...r,list:t?r.list.filter(x=>x.team===t):r.list})).filter(r=>r.list.length),n=fr.reduce((s,r)=>s+r.list.length,0);
-  let h=`<div class="seal">參<br>加</div><h2>참가자 명단</h2><p class="ps">${rows.length?`다가오는 대회 ${fr.length}개 · ${n}명`:'아직 등록된 참가자가 없어요'}</p>
-  <div class="tf">${['',...TEAMS].map(x=>`<button type="button" data-team="${esc(x)}" aria-pressed="${x===t}">${esc(x||'전체')}</button>`).join('')}</div>`;
-  if(!fr.length)h+=`<div class="empty">${rows.length?'이 소속의 참가자가 없어요.':'대동여지도 대회 지도에서 대회를 고른 뒤<br>참가 등록을 해 주세요.'}<br><button type="button" data-act="to-korea">대회 지도 보기</button></div>`;
-  else h+=`<table><thead><tr><th>일시</th><th>대회 · 참가자</th></tr></thead><tbody>${fr.map(({e,list})=>{const f=fmtDate(e);
-    return `<tr><td class="d">${f.md}(${f.wd})<small>${startTxt(e.start)}</small></td><td><button type="button" class="evb" data-id="${esc(e.id)}">${esc(e.name)}</button><small class="v">${esc(e.venue||e.region||'')}</small><div style="margin-top:6px">${list.map(x=>`<span class="nm ${scTeamCls(x.team)}">${esc(x.name)}<em>${esc(x.team)}${x.course?' · '+esc(x.course):''}</em></span>`).join('')}</div></td></tr>`}).join('')}</tbody></table>`;
-  h+=`<div class="foot"><button type="button" data-act="roster-app">명단 편집·PDF 저장은 지도 앱에서</button></div>`;
-  $s('.ppr').innerHTML=h;
-}
+function scPaperRender(){$s('.ppr').innerHTML=rosterHTML(true)}
+function scPaperSync(){const sc=$('scene');if(sc&&!sc.hidden&&sc.classList.contains('f-participants'))scPaperRender()}
 
 // ----- 지구본: 끌어서 돌리는 정사영 지구본 (Natural Earth 해안선)
 async function scGlobeInit(){
@@ -1924,6 +1918,7 @@ function initScene(){
       if(a==='zin')return scZoomAt(w,h,SC.z*1.6);if(a==='zout')return scZoomAt(w,h,SC.z/1.6);
       if(a==='zreset'){scMapHome();return scMapApply()}
     }
+    if(t.closest('.ppr'))return rosterClick(e,true);
     const act=t.closest('[data-act]');
     if(act){const a=act.dataset.act;
       if(a==='open'){const ev=findEv(act.dataset.id);return scToApp(()=>{setTab('events');if(ev)openEvent(ev)})}
@@ -1934,8 +1929,6 @@ function initScene(){
     if(pin&&SC.mode==='korea'){if(SC.dragged)return;SC.sel=pin.dataset.key;scPinSel();return scCard(scGroupHTML(SC.sel))}
     const li=t.closest('[data-ev]');if(li){const ev=findEv(li.dataset.ev);if(ev)scCard(scEvHTML(ev,li.dataset.from));return}
     const bk=t.closest('.back[data-key]');if(bk)return scCard(scGroupHTML(bk.dataset.key));
-    const tf=t.closest('[data-team]');if(tf){SC.team=tf.dataset.team;return scPaperRender()}
-    const evb=t.closest('.evb');if(evb){const r=rosterAll().find(x=>x.e.id===evb.dataset.id),ev=findEv(evb.dataset.id)||(r&&r.e);if(ev)scCard(scEvHTML(ev));return}
   });
   document.addEventListener('keydown',e=>{if(e.key!=='Escape'||sc.hidden||!SC.mode)return;if(sc.classList.contains('card')&&SC.mode!=='participants'){scCardClose();SC.sel=null;scPinSel()}else scExit()});
   $('homebtn').onclick=showScene;
