@@ -888,17 +888,24 @@ const BM=L.Control.extend({options:{position:'topright'},onAdd(){
   return d;
 }});
 new BM().addTo(map);
-const cluster=L.markerClusterGroup({showCoverageOnHover:false,maxClusterRadius:45,spiderfyOnMaxZoom:false,
+const cluster=L.markerClusterGroup({showCoverageOnHover:false,maxClusterRadius:45,spiderfyOnMaxZoom:false,zoomToBoundsOnClick:false,
   iconCreateFunction:c=>{const ib=base,ms=c.getAllChildMarkers();const hot=ms.some(m=>m.options.urg==='hot');const n=ms.reduce((s,m)=>s+m.options.n,0);const st=ms.some(m=>m.options.joined)?STAR:'';
     if(ib==='캐주얼')return L.divIcon({html:`<div class="cclu ${hot?'':'cool'}">${n}${st}</div>`,className:'',iconSize:[44,44]});
     if(ib==='대동여지도')return L.divIcon({html:`<div class="ddclu ${hot?'':'cool'}">${n}${st}</div>`,className:'',iconSize:[40,40]});
     return L.divIcon({html:`<div class="clu ${hot?'':'cool'}">${n}${st}</div>`,className:'',iconSize:[40,40]})}});
 map.addLayer(cluster);
+// 묶음 핀: 더 확대해서 풀 수 있으면 확대, 이미 끝까지 확대해도 겹치는 핀이면(대동여지도는 최대 확대가 낮음) 대회 목록을 바로 보여 줌
+cluster.on('clusterclick',e=>{const c=e.layer;
+  if(map.getZoom()<map.getMaxZoom()&&map.getBoundsZoom(c.getBounds())>map.getZoom())return c.zoomToBounds({padding:[30,30]});
+  const es=c.getAllChildMarkers().flatMap(m=>m.options.es||[]).sort((a,b)=>a.date.localeCompare(b.date));
+  if(es.length)showEvents(c,es);
+});
 const zcls=()=>$('map').classList.toggle('lo',map.getZoom()<9);map.on('zoomend',zcls);zcls();
 
 function popupHTML(list){
   if(list.length>1){
-    return `<div class="pp"><h3>${esc(list[0].venue)}</h3><div class="when">이 장소의 대회 ${list.length}개</div><ul class="multi-list">${list.map(e=>{const f=fmtDate(e);return `<li data-id="${esc(e.id)}"><span class="t">${esc(e.name)}</span><br><small>${f.md} (${f.wd}) · ${esc(ddTxt(e))} · ${esc(e.courses)}</small></li>`}).join('')}</ul></div>`;
+    const same=list.every(e=>e.venue===list[0].venue); // 다른 장소가 섞이면(가까워서 묶인 핀) 장소도 함께 적음
+    return `<div class="pp"><h3>${same?esc(list[0].venue):'이 근처 대회'}</h3><div class="when">${same?'이 장소의':'가까운 곳의'} 대회 ${list.length}개</div><ul class="multi-list">${list.map(e=>{const f=fmtDate(e);return `<li data-id="${esc(e.id)}"><span class="t">${esc(e.name)}</span><br><small>${f.md} (${f.wd}) · ${esc(ddTxt(e))} · ${esc(e.courses)}${same?'':' · '+esc(e.venue||e.region)}</small></li>`}).join('')}</ul></div>`;
   }
   const e=list[0],f=fmtDate(e),rs=regStatus(e);
   const rows=[['종목',e.courses],['장소',e.addr?`${e.venue||''}${e.venue?' · ':''}${e.addr}`:`${e.region} ${e.venue}`],['접수',e.reg]].filter(r=>r[1]);
@@ -1305,7 +1312,7 @@ function drawMarkers(list){
   Object.entries(g).forEach(([k,es])=>{
     es.sort((a,b)=>a.date.localeCompare(b.date));
     const {icon,u,n,joined}=evIcon(es,base);
-    const m=L.marker(evPos(es[0]),{icon,urg:u,n,joined,keyboard:true,title:es.map(e=>e.name).join(', ')});
+    const m=L.marker(evPos(es[0]),{icon,urg:u,n,joined,es,keyboard:true,title:es.map(e=>e.name).join(', ')});
     m.on('click',()=>{const c=m.getElement()&&m.getElement().querySelector('.cpin,.flag');if(c){c.classList.remove('bn');void c.offsetWidth;c.classList.add('bn')}showEvents(m,es)});
     cluster.addLayer(m);markers[k]=m;
   });
