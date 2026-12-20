@@ -103,6 +103,8 @@ button{cursor:pointer}
 .empty{color:var(--mute);padding:30px 10px;text-align:center}
 #map{height:100vh;background:#0b0d10;isolation:isolate}
 #map.th-dd{background:#ccc2a8}
+.ddrow{white-space:nowrap;font:700 11px/1 'Gothic A1',system-ui,sans-serif;color:#5a3a1e;background:rgba(243,236,220,.85);border:1px solid rgba(90,58,30,.45);border-radius:4px;padding:3px 5px;margin:4px 0 0 4px;opacity:0;transition:opacity .25s}
+.dd-near .ddrow{opacity:1}
 .dd-img{position:absolute;left:0;top:0;transform-origin:0 0;max-width:none!important;pointer-events:none;user-select:none}
 /* tabs */
 .tabs{display:flex;gap:4px;margin:0 18px;padding:4px;background:var(--card);border-radius:12px;flex:none}
@@ -810,17 +812,26 @@ function themeStyle(src,t){
 const ddUV=(lng,lat)=>[0.1314633*lng-0.0081789*lat-15.9987384,0.0072464*lng-0.0950888*lat+3.2088647];
 // 그림은 기울이지 않고 가로·세로 크기와 위치만 맞춤(바로 세운 채로 펼침)
 const ddLL=(u,v)=>L.CRS.EPSG3857.unproject(L.point(846973.9*u+13796675.6,-1474109.3*v+5357502.4));
+// 22첩(층)마다 종이가 놓인 가로 구간(그림 u). 위에서부터 1첩. marathon-desk/tools/dd_tiles.py 가 원본 스캔에서 구함
+const DD_ROWS=[[[0.6,1.0]],[[0.3,0.5003],[0.6,1.0]],[[0.3,1.0]],[[0.1997,0.9]],[[0.1997,0.9]],[[0.0997,0.9]],[[0.0,0.7]],[[0.0,0.6]],[[0.1997,0.6]],[[0.0997,0.7]],[[0.1,0.7003]],[[0.1,0.7]],[[0.2,0.8]],[[0.3,0.9]],[[0.2,0.8003]],[[0.2,0.8003]],[[0.3,0.8]],[[0.2,0.8]],[[0.2,0.8003]],[[0.2,0.7]],[[0.3,0.401]],[[0.3,0.4008]]];
 const DDMap=L.Layer.extend({
   onAdd(map){
+    // 바로 보이는 작은 전체 그림 + 확대하면 그 지역만 불러오는 선명한 조각(원본 스캔을 잘라 둔 scene/dd 타일)
     const im=this._img=L.DomUtil.create('img','dd-img leaflet-zoom-animated');
     im.alt='';im.onload=()=>this._reset();im.src='scene/daedong.jpg';
     map.getPane('tilePane').appendChild(im);
+    this._tiles=L.tileLayer('scene/dd/{z}/{x}/{y}.jpg',{minZoom:6,maxZoom:12,maxNativeZoom:11,bounds:L.latLngBounds(ddLL(0,1),ddLL(1,0)),keepBuffer:3,
+      attribution:'대동여지도: 김정호(1861), <a href="https://commons.wikimedia.org/wiki/File:Daedongyeojido-full.jpg" target="_blank" rel="noopener">Wikimedia Commons</a>'}).addTo(map);
+    if(!map.getPane('ddseam')){const p=map.createPane('ddseam');p.style.zIndex=250;p.style.pointerEvents='none'}
+    const sty={pane:'ddseam',renderer:this._rend||(this._rend=L.svg({pane:'ddseam'})),color:'#5a3a1e',weight:1,opacity:.5,dashArray:'5 4',fill:false,interactive:false};
+    this._seams=L.layerGroup(DD_ROWS.flatMap((runs,k)=>[...runs.map(([u0,u1])=>L.rectangle([ddLL(u0,(k+1)/22),ddLL(u1,k/22)],sty)),
+      L.marker(ddLL(runs[0][0],k/22),{pane:'ddseam',interactive:false,keyboard:false,icon:L.divIcon({className:'ddrow',html:(k+1)+'첩',iconSize:null})})])).addTo(map);
     map.on('zoomanim',this._anim,this);map.on('viewreset zoomend resize',this._reset,this);
-    map.getContainer().classList.add('th-dd');map.setMaxZoom(11);this._reset();
+    map.getContainer().classList.add('th-dd');map.setMaxZoom(12);this._reset();
   },
   onRemove(map){
-    this._img.remove();map.off('zoomanim',this._anim,this);map.off('viewreset zoomend resize',this._reset,this);
-    map.getContainer().classList.remove('th-dd');map.setMaxZoom(18);
+    this._img.remove();this._tiles.remove();this._seams.remove();map.off('zoomanim',this._anim,this);map.off('viewreset zoomend resize',this._reset,this);
+    map.getContainer().classList.remove('th-dd','dd-near');map.setMaxZoom(18);
   },
   _set(f){ // 그림의 세 모서리가 놓일 화면 위치로 행렬 변환
     const im=this._img,w=im.naturalWidth,h=im.naturalHeight;if(!w)return;
@@ -828,7 +839,7 @@ const DDMap=L.Layer.extend({
     im.style.width=w+'px';im.style.height=h+'px';
     im.style.transform=`matrix(${(p1.x-p0.x)/w},${(p1.y-p0.y)/w},${(p2.x-p0.x)/h},${(p2.y-p0.y)/h},${p0.x},${p0.y})`;
   },
-  _reset(){const m=this._map;if(m)this._set(ll=>m.latLngToLayerPoint(ll))},
+  _reset(){const m=this._map;if(m){this._set(ll=>m.latLngToLayerPoint(ll));m.getContainer().classList.toggle('dd-near',m.getZoom()>=8)}},
   _anim(e){const m=this._map;if(m)this._set(ll=>m._latLngToNewLayerPoint(ll,e.zoom,e.center))}
 });
 // 대회 표시 위치: 대동여지도에서는 그림 위 자리, 나머지 지도에서는 실제 좌표
