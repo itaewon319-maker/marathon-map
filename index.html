@@ -103,8 +103,6 @@ button{cursor:pointer}
 .empty{color:var(--mute);padding:30px 10px;text-align:center}
 #map{height:100vh;background:#0b0d10;isolation:isolate}
 #map.th-dd{background:#ccc2a8}
-.ddrow{white-space:nowrap;font:700 11px/1 'Gothic A1',system-ui,sans-serif;color:#5a3a1e;background:rgba(243,236,220,.85);border:1px solid rgba(90,58,30,.45);border-radius:4px;padding:3px 5px;margin:4px 0 0 4px;opacity:0;transition:opacity .25s}
-.dd-near .ddrow{opacity:1}
 .dd-img{position:absolute;left:0;top:0;transform-origin:0 0;max-width:none!important;pointer-events:none;user-select:none}
 /* tabs */
 .tabs{display:flex;gap:4px;margin:0 18px;padding:4px;background:var(--card);border-radius:12px;flex:none}
@@ -809,11 +807,14 @@ function themeStyle(src,t){
 // ---------- 대동여지도 바탕 지도 ----------
 // 대동여지도(김정호, 1861)는 지금 지도와 축척·방향이 곳곳에서 달라서, 대회 위치를 먼저 그림 위 자리(u,v)로 옮기고
 // 그 그림을 웹 메르카토르 위에 한 장으로 펼칩니다. 두 변환 모두 marathon-desk 의 기준점 7곳(서울·강릉·호미곶·부산·목포·제주·울릉도)에서 구한 값.
-const ddUV=(lng,lat)=>[0.1314633*lng-0.0081789*lat-15.9987384,0.0072464*lng-0.0950888*lat+3.2088647];
+// 원본 스캔의 고을 표시(서울·수원·춘천·원주·강릉·공주·전주·대구·경주·진주·부산·제주 등)에 맞춘 기준점: 1차 변환 뒤 남는 차이를 가까운 기준점일수록 크게 보정
+const DD_AFF=[0.1450726,0.0047109,-18.1839814,0.0102752,-0.0990605,2.9810394];
+const DD_CP=[[126.98,37.57,0.00514,0.00046],[128.896,37.752,0.0044,0.00336],[129.085,35.205,0.00697,0.00218],[126.53,33.5,0.01049,0.001],[127.015,37.285,0.00202,-0.00314],[127.73,37.88,0.00274,-0.00141],[127.95,37.35,-0.00896,0.0021],[127.12,36.46,-0.00478,0.00063],[127.15,35.82,-0.00231,0.00045],[128.08,35.19,0.00724,0.00292],[128.59,35.87,-0.00699,-0.00252],[129.21,35.84,-0.00546,-0.00503],[130.87,37.5,-0.1454,-0.01482],[130.7,42.3,0.00415,-0.05561],[124.33,39.83,0.012,0.01636]];
+const ddUV=(lng,lat)=>{const a=DD_AFF;let u=a[0]*lng+a[1]*lat+a[2],v=a[3]*lng+a[4]*lat+a[5],sw=0,su=0,sv=0;
+  for(const [x,y,du,dv] of DD_CP){const d=(x-lng)**2+(y-lat)**2;if(d<1e-9)return[u+du,v+dv];const w=1/d;sw+=w;su+=w*du;sv+=w*dv}
+  return[u+su/sw,v+sv/sw]};
 // 그림은 기울이지 않고 가로·세로 크기와 위치만 맞춤(바로 세운 채로 펼침)
 const ddLL=(u,v)=>L.CRS.EPSG3857.unproject(L.point(846973.9*u+13796675.6,-1474109.3*v+5357502.4));
-// 22첩(층)마다 종이가 놓인 가로 구간(그림 u). 위에서부터 1첩. marathon-desk/tools/dd_tiles.py 가 원본 스캔에서 구함
-const DD_ROWS=[[[0.6,1.0]],[[0.3,0.5003],[0.6,1.0]],[[0.3,1.0]],[[0.1997,0.9]],[[0.1997,0.9]],[[0.0997,0.9]],[[0.0,0.7]],[[0.0,0.6]],[[0.1997,0.6]],[[0.0997,0.7]],[[0.1,0.7003]],[[0.1,0.7]],[[0.2,0.8]],[[0.3,0.9]],[[0.2,0.8003]],[[0.2,0.8003]],[[0.3,0.8]],[[0.2,0.8]],[[0.2,0.8003]],[[0.2,0.7]],[[0.3,0.401]],[[0.3,0.4008]]];
 const DDMap=L.Layer.extend({
   onAdd(map){
     // 바로 보이는 작은 전체 그림 + 확대하면 그 지역만 불러오는 선명한 조각(원본 스캔을 잘라 둔 scene/dd 타일)
@@ -822,16 +823,12 @@ const DDMap=L.Layer.extend({
     map.getPane('tilePane').appendChild(im);
     this._tiles=L.tileLayer('scene/dd/{z}/{x}/{y}.jpg',{minZoom:6,maxZoom:12,maxNativeZoom:11,bounds:L.latLngBounds(ddLL(0,1),ddLL(1,0)),keepBuffer:3,
       attribution:'대동여지도: 김정호(1861), <a href="https://commons.wikimedia.org/wiki/File:Daedongyeojido-full.jpg" target="_blank" rel="noopener">Wikimedia Commons</a>'}).addTo(map);
-    if(!map.getPane('ddseam')){const p=map.createPane('ddseam');p.style.zIndex=250;p.style.pointerEvents='none'}
-    const sty={pane:'ddseam',renderer:this._rend||(this._rend=L.svg({pane:'ddseam'})),color:'#5a3a1e',weight:1,opacity:.5,dashArray:'5 4',fill:false,interactive:false};
-    this._seams=L.layerGroup(DD_ROWS.flatMap((runs,k)=>[...runs.map(([u0,u1])=>L.rectangle([ddLL(u0,(k+1)/22),ddLL(u1,k/22)],sty)),
-      L.marker(ddLL(runs[0][0],k/22),{pane:'ddseam',interactive:false,keyboard:false,icon:L.divIcon({className:'ddrow',html:(k+1)+'첩',iconSize:null})})])).addTo(map);
     map.on('zoomanim',this._anim,this);map.on('viewreset zoomend resize',this._reset,this);
     map.getContainer().classList.add('th-dd');map.setMaxZoom(12);this._reset();
   },
   onRemove(map){
-    this._img.remove();this._tiles.remove();this._seams.remove();map.off('zoomanim',this._anim,this);map.off('viewreset zoomend resize',this._reset,this);
-    map.getContainer().classList.remove('th-dd','dd-near');map.setMaxZoom(18);
+    this._img.remove();this._tiles.remove();map.off('zoomanim',this._anim,this);map.off('viewreset zoomend resize',this._reset,this);
+    map.getContainer().classList.remove('th-dd');map.setMaxZoom(18);
   },
   _set(f){ // 그림의 세 모서리가 놓일 화면 위치로 행렬 변환
     const im=this._img,w=im.naturalWidth,h=im.naturalHeight;if(!w)return;
@@ -839,7 +836,7 @@ const DDMap=L.Layer.extend({
     im.style.width=w+'px';im.style.height=h+'px';
     im.style.transform=`matrix(${(p1.x-p0.x)/w},${(p1.y-p0.y)/w},${(p2.x-p0.x)/h},${(p2.y-p0.y)/h},${p0.x},${p0.y})`;
   },
-  _reset(){const m=this._map;if(m){this._set(ll=>m.latLngToLayerPoint(ll));m.getContainer().classList.toggle('dd-near',m.getZoom()>=8)}},
+  _reset(){const m=this._map;if(m)this._set(ll=>m.latLngToLayerPoint(ll))},
   _anim(e){const m=this._map;if(m)this._set(ll=>m._latLngToNewLayerPoint(ll,e.zoom,e.center))}
 });
 // 대회 표시 위치: 대동여지도에서는 그림 위 자리, 나머지 지도에서는 실제 좌표
@@ -1313,7 +1310,10 @@ function drawMarkers(list){
     es.sort((a,b)=>a.date.localeCompare(b.date));
     const {icon,u,n,joined}=evIcon(es,base);
     const m=L.marker(evPos(es[0]),{icon,urg:u,n,joined,es,keyboard:true,title:es.map(e=>e.name).join(', ')});
-    m.on('click',()=>{const c=m.getElement()&&m.getElement().querySelector('.cpin,.flag');if(c){c.classList.remove('bn');void c.offsetWidth;c.classList.add('bn')}showEvents(m,es)});
+    m.on('click',()=>{const c=m.getElement()&&m.getElement().querySelector('.cpin,.flag');if(c){c.classList.remove('bn');void c.offsetWidth;c.classList.add('bn')}
+      // 멀리서 누르면 그 자리로 확대한 뒤 대회 정보를 엽니다
+      const z=Math.min(map.getMaxZoom(),Math.max(map.getZoom()+2,base==='대동여지도'?10:12));
+      if(map.getZoom()<z-0.5){map.once('moveend',()=>showEvents(m,es));map.flyTo(m.getLatLng(),z,{duration:.6})}else showEvents(m,es)});
     cluster.addLayer(m);markers[k]=m;
   });
 }
@@ -1799,11 +1799,11 @@ function scGroupHTML(key){
 // ----- 액자: 대동여지도 위 대회 핀 (지금 데이터로 그림)
 function scPins(){
   if(!SC.meta)return;
-  const a=SC.meta.affine,g={};
+  const g={};
   allEv().filter(e=>e.lat!=null&&dday(e)>=0).forEach(e=>(g[e.key]??=[]).push(e));
   SC.pins=g;
   const list=Object.entries(g).map(([k,es])=>{const lng=es[0].lng,lat=es[0].lat;
-    return{k,es,u:a.u[0]*lng+a.u[1]*lat+a.u[2],v:a.v[0]*lng+a.v[1]*lat+a.v[2],hot:es.some(e=>dday(e)<=30)}})
+    const [u,v]=ddUV(lng,lat);return{k,es,u,v,hot:es.some(e=>dday(e)<=30)}})
     .filter(p=>p.u>=0&&p.u<=1&&p.v>=0&&p.v<=1).sort((x,y)=>x.hot-y.hot);
   $s('.pins').innerHTML=list.map(p=>`<button type="button" class="spin${p.hot?'':' later'}" data-key="${esc(p.k)}" style="left:${(p.u*100).toFixed(3)}%;top:${(p.v*100).toFixed(3)}%" aria-label="${esc(p.es.map(e=>e.name).join(', '))}"><i></i>${p.es.length>1?`<b>${p.es.length}</b>`:''}</button>`).join('');
   scPinSel();
