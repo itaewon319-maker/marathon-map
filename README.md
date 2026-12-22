@@ -36,3 +36,5 @@ python update.py --refresh    # 상세 페이지 캐시 무시
 - 원본 장면과 생성 스크립트는 `marathon-desk/`(`make_heritage.py`, `make_site_assets.py`)에 있습니다. 장면을 바꾼 뒤에는 두 스크립트를 차례로 실행하세요.
 - 대동여지도 이미지: 김정호, 1861, 퍼블릭 도메인(위키미디어 공용 `Daedongyeojido-full.jpg`)
 - 주소 끝에 `#selftest`나 `#board`를 붙이면 첫 화면을 건너뜁니다.
+
+대회 팝업의 '♨ 주변 사우나 보기'를 누르면 대회장 반경 3km 안의 사우나·찜질방을 카카오 장소 검색으로 찾아 지도에 표시합니다(카카오가 안 되면 OpenStreetMap).

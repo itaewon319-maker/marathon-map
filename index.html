@@ -293,6 +293,19 @@ button{cursor:pointer}
 .pp .acts a{flex:1;text-align:center;text-decoration:none;font-size:12px;font-weight:700;padding:8px 6px;border-radius:8px;background:var(--card);color:var(--ink)!important;border:1px solid var(--line)}
 .pp .acts a.main{background:var(--hot);border-color:var(--hot)}
 .pp .multi-list{margin:0;padding:0;list-style:none}
+/* 대회장 주변 사우나 */
+.pp .sauna-btn{flex:1 1 100%;min-height:36px;font-size:13px;font-weight:800;border-radius:8px;background:#1d2a36;color:#ffd7a8;border:1px solid #3b4b5a;cursor:pointer}
+.pp .sauna-btn[aria-pressed=true]{background:#3a2516;border-color:#ff8a4c;color:#ffb27a}
+.sauna-out{font-size:12px;margin-top:6px}.sauna-out:empty{display:none}
+.sauna-out .smsg{color:var(--mute);padding:4px 0}
+.sauna-out ul{margin:0;padding:0;list-style:none;max-height:180px;overflow:auto}
+.sauna-out li{display:flex;gap:8px;justify-content:space-between;padding:6px 2px;border-top:1px solid var(--line);cursor:pointer}
+.sauna-out li:hover{background:var(--card2)}.sauna-out li b{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sauna-out li span{color:#ffb27a;flex:none;font-weight:700}
+.smk{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:#fff4e6;color:#d2481c;font:900 15px/1 system-ui,sans-serif;border:2px solid #d2481c;box-shadow:0 2px 6px rgba(0,0,0,.35)}
+.sp h3{margin:0 0 4px;font-size:15px}.sp .d{color:#ff8a4c;font-weight:800;font-size:12px;margin-bottom:4px}
+.sp p{margin:2px 0;font-size:12px;color:var(--mute)}.sp .acts{margin-top:8px}
+.saunaoff{background:var(--panel);color:#ffb27a;border:1px solid var(--line);border-radius:10px;padding:8px 12px;font:800 13px/1 "Gothic A1",system-ui,sans-serif;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.35)}
 .pp .multi-list li{padding:6px 0;border-top:1px solid var(--line);cursor:pointer}
 .pp .multi-list li:hover .t{color:var(--hot)}
 .pp .multi-list .t{font-weight:700}
@@ -884,6 +897,7 @@ async function setBase(n){
   const tcss=THEMES[n]&&!esriMode?THEMES[n].css:'';if(tcss)$('map').classList.add('th-'+tcss);
   document.querySelectorAll('.basemap button').forEach(x=>x.setAttribute('aria-pressed',x.textContent===n));
   if(lastList.length)drawMarkers(lastList);
+  if(sauna.e)saunaDraw();
   glCheck(l);
   return l;
 }
@@ -929,7 +943,7 @@ function popupHTML(list){
   <dl>${rows.map(r=>`<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join('')}</dl>
   ${e.intro?`<div class="intro">${esc(e.intro)}</div>`:''}
   ${e.prec==='city'?'<div class="note">지도 위치는 시 단위 근사치입니다.</div>':''}
-  ${Auth.get()?`<div class="acts"><button type="button" class="evedit" data-edit="${esc(e.id)}">대회 수정</button>${e.edited?`<button type="button" class="jcancel evrev" data-rev="${esc(e.id)}" data-label="원래 정보로">원래 정보로</button>`:''}</div>`:''}<div class="acts">${e.url?`<a class="main" href="${esc(e.url)}" target="_blank" rel="noopener">대회 홈페이지</a>`:''}${dir?`<a href="${esc(dir)}" target="_blank" rel="noopener">길찾기</a>`:''}</div>${dday(e)>=0?joinHTML(e):''}</div>`;
+  ${Auth.get()?`<div class="acts"><button type="button" class="evedit" data-edit="${esc(e.id)}">대회 수정</button>${e.edited?`<button type="button" class="jcancel evrev" data-rev="${esc(e.id)}" data-label="원래 정보로">원래 정보로</button>`:''}</div>`:''}<div class="acts">${e.url?`<a class="main" href="${esc(e.url)}" target="_blank" rel="noopener">대회 홈페이지</a>`:''}${dir?`<a href="${esc(dir)}" target="_blank" rel="noopener">길찾기</a>`:''}${e.lat!=null?saunaBtn(e):''}</div>${e.lat!=null?'<div class="sauna-out" aria-live="polite"></div>':''}${dday(e)>=0?joinHTML(e):''}</div>`;
 }
 function groupsHTML(list,interactive){
   const g={},tag='span';list.forEach(x=>(g[x.course||'']??=[]).push(x));
@@ -1575,6 +1589,86 @@ function openEvent(e){
   if(!m){showEvents(null,[e]);return}
   cluster.zoomToShowLayer(m,()=>showEvents(m,[e]));
 }
+
+// ---------- 대회장 주변 사우나·찜질방 ----------
+// 카카오 장소 검색으로 출발지 반경 3km 안을 찾고, 카카오가 안 되면 OpenStreetMap(Overpass)으로 찾습니다.
+const SAUNA_R=3000,SAUNA_RE=/사우나|찜질|목욕|스파|온천|대중탕|한증/;
+const sauna={layer:L.layerGroup().addTo(map),e:null,list:[],cache:{},mk:{}};
+const saunaBtn=e=>{const on=sauna.e&&sauna.e.id===e.id;return `<button type="button" class="sauna-btn" data-sauna="${esc(e.id)}" aria-pressed="${!!on}">${on?'♨ 주변 사우나 숨기기':'♨ 주변 사우나 보기'}</button>`};
+const kmTxt=m=>m<1000?Math.round(m/10)*10+'m':(m/1000).toFixed(1)+'km';
+function distM(a,b,c,d){const r=Math.PI/180,x=Math.sin((c-a)*r/2)**2+Math.cos(a*r)*Math.cos(c*r)*Math.sin((d-b)*r/2)**2;return 2*6371e3*Math.asin(Math.sqrt(x))}
+async function saunaKakao(e){
+  const ps=await kakaoPlaces(),K=kakao.maps.services,loc=new kakao.maps.LatLng(e.lat,e.lng);
+  const one=q=>new Promise((ok,no)=>ps.keywordSearch(q,(d,st)=>st===K.Status.OK?ok(d):st===K.Status.ZERO_RESULT?ok([]):no(st),{location:loc,radius:SAUNA_R,sort:K.SortBy.DISTANCE}));
+  const seen=new Set();
+  return (await Promise.all(['사우나','찜질방','목욕탕'].map(one))).flat()
+    .filter(x=>!seen.has(x.id)&&seen.add(x.id)&&SAUNA_RE.test(x.category_name+' '+x.place_name))
+    .map(x=>({name:x.place_name,addr:x.road_address_name||x.address_name,tel:x.phone,url:x.place_url,lat:+x.y,lng:+x.x,d:+x.distance||distM(e.lat,e.lng,+x.y,+x.x)}));
+}
+async function saunaOSM(e){
+  const a=`(around:${SAUNA_R},${e.lat},${e.lng})`;
+  const q=`[out:json][timeout:15];(nwr["leisure"="sauna"]${a};nwr["amenity"="sauna"]${a};nwr["amenity"="public_bath"]${a};);out center 40;`;
+  let j=null,last;
+  for(const host of ['https://overpass-api.de','https://overpass.kumi.systems']){
+    try{const r=await fetch(host+'/api/interpreter',{method:'POST',body:new URLSearchParams({data:q}),signal:AbortSignal.timeout(12000)});if(r.ok){j=await r.json().catch(()=>null);if(j)break}last=r.status}catch(err){last=err}
+  }
+  if(!j)throw last;
+  return j.elements.map(x=>{const lat=x.lat??x.center?.lat,lng=x.lon??x.center?.lon,t=x.tags||{};
+    return{name:t['name:ko']||t.name||'사우나',addr:[t['addr:city'],t['addr:street'],t['addr:housenumber']].filter(Boolean).join(' '),tel:t.phone||'',url:'',lat,lng,d:distM(e.lat,e.lng,lat,lng)}}).filter(x=>x.lat!=null);
+}
+async function saunaFind(e){
+  if(sauna.cache[e.id])return sauna.cache[e.id];
+  let list;
+  try{list=await saunaKakao(e)}catch(err){if(err!=='nokey')console.warn('카카오 사우나 검색 실패',err);list=await saunaOSM(e)}
+  list.sort((a,b)=>a.d-b.d);
+  return sauna.cache[e.id]=list.slice(0,20);
+}
+const saunaPos=(lat,lng)=>base==='대동여지도'?ddLL(...ddUV(lng,lat)):L.latLng(lat,lng);
+function saunaPopup(x){
+  const to=`https://map.kakao.com/link/to/${encodeURIComponent(x.name)},${x.lat},${x.lng}`;
+  return `<div class="pp sp"><h3>♨ ${esc(x.name)}</h3><div class="d">대회장에서 ${kmTxt(x.d)}</div>${x.addr?`<p>${esc(x.addr)}</p>`:''}${x.tel?`<p>☎ <a href="tel:${esc(x.tel)}">${esc(x.tel)}</a></p>`:''}
+  <div class="acts">${x.url?`<a href="${esc(x.url)}" target="_blank" rel="noopener">카카오맵</a>`:''}<a class="main" href="${esc(to)}" target="_blank" rel="noopener">길찾기</a></div></div>`;
+}
+function saunaDraw(){
+  sauna.layer.clearLayers();sauna.mk={};
+  const e=sauna.e;if(!e)return;
+  if(base!=='대동여지도')L.circle([e.lat,e.lng],{radius:SAUNA_R,color:'#ff8a4c',weight:1.5,dashArray:'6 6',fill:true,fillOpacity:.04,interactive:false}).addTo(sauna.layer);
+  sauna.list.forEach((x,i)=>{sauna.mk[i]=L.marker(saunaPos(x.lat,x.lng),{icon:L.divIcon({html:'<div class="smk">♨</div>',className:'',iconSize:[26,26]}),zIndexOffset:-100,title:x.name})
+    .bindPopup(saunaPopup(x),{maxWidth:260}).addTo(sauna.layer)});
+  saunaCtl.getContainer().hidden=false;
+}
+function saunaClear(){sauna.e=null;sauna.list=[];sauna.layer.clearLayers();sauna.mk={};saunaCtl.getContainer().hidden=true;
+  document.querySelectorAll('.sauna-btn').forEach(b=>{b.setAttribute('aria-pressed','false');b.textContent='♨ 주변 사우나 보기'});
+  document.querySelectorAll('.sauna-out').forEach(o=>o.innerHTML='')}
+const SaunaCtl=L.Control.extend({options:{position:'topleft'},onAdd(){
+  const b=L.DomUtil.create('button','saunaoff');b.type='button';b.textContent='♨ 사우나 표시 끄기';b.hidden=true;
+  L.DomEvent.disableClickPropagation(b);b.onclick=saunaClear;return b}});
+const saunaCtl=new SaunaCtl().addTo(map);
+async function saunaToggle(btn){
+  const e=findEv(btn.dataset.sauna);if(!e||e.lat==null)return;
+  const out=btn.closest('.pp').querySelector('.sauna-out');
+  if(sauna.e&&sauna.e.id===e.id)return saunaClear();
+  saunaClear();
+  btn.disabled=true;btn.textContent='♨ 찾는 중…';
+  let list;
+  try{list=await saunaFind(e)}catch(err){console.warn(err);btn.disabled=false;btn.textContent='♨ 주변 사우나 보기';if(out)out.innerHTML='<div class="smsg">사우나 정보를 불러오지 못했어요. 잠시 뒤 다시 눌러 주세요.</div>';return}
+  btn.disabled=false;
+  sauna.e=e;sauna.list=list;saunaDraw();
+  btn.setAttribute('aria-pressed','true');btn.textContent='♨ 주변 사우나 숨기기';
+  if(!out)return;
+  if(!list.length){out.innerHTML=`<div class="smsg">대회장 ${SAUNA_R/1000}km 안에서 사우나를 찾지 못했어요.</div>`;return}
+  out.innerHTML=`<div class="smsg">대회장 ${SAUNA_R/1000}km 안 사우나·찜질방 ${list.length}곳 (가까운 순)</div><ul>${list.map((x,i)=>`<li data-si="${i}"><b>${esc(x.name)}</b><span>${kmTxt(x.d)}</span></li>`).join('')}</ul>`;
+  out.querySelectorAll('li').forEach(li=>li.onclick=()=>{const m=sauna.mk[li.dataset.si];if(!m)return;
+    map.setView(m.getLatLng(),Math.max(map.getZoom(),base==='대동여지도'?map.getZoom():15));m.openPopup()});
+  // 목록이 붙어 팝업이 길어지면 위가 잘리지 않게 지도를 내림 (popup.update()는 내용을 처음 것으로 되돌려서 안 씀)
+  if(!mobile()){const pe=out.closest('.leaflet-popup');if(pe){const top=pe.getBoundingClientRect().top-$('map').getBoundingClientRect().top;if(top<20)map.panBy([0,top-20])}}
+  // 모바일은 하단 패널에 목록이 남아 있으니 사우나가 다 보이게 맞춤. PC는 확대를 바꾸면 대회 핀이 묶음으로 들어가 팝업이 닫혀서 그대로 둠
+  if(mobile()&&base!=='대동여지도'){
+    const b=L.latLngBounds([[e.lat,e.lng],...list.map(x=>[x.lat,x.lng])]);
+    map.fitBounds(b,{paddingTopLeft:[30,30],paddingBottomRight:[30,Math.round(innerHeight*.55)],maxZoom:15});
+  }
+}
+document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('.sauna-btn');if(b){ev.preventDefault();saunaToggle(b)}});
 
 // 모바일 하단 패널: 손가락으로 밀어 올리면 열리고 끌어 내리면 닫힙니다.
 const MID=()=>Math.round(innerHeight*0.55);
