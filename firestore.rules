@@ -34,6 +34,31 @@ service cloud.firestore {
         && (!('lng' in request.resource.data) || request.resource.data.lng is number)
         && (!('del' in request.resource.data) || request.resource.data.del is bool);
     }
+    // GPX 목록: 이름·거리·간단한 경로. 정해진 모양만 허용
+    match /gpx/{id} {
+      allow read: if true;
+      allow delete: if true;
+      allow create: if id.size() <= 20
+        && request.resource.data.keys().hasOnly(['name','dist','gain','pts','by','ts','n','size','fname'])
+        && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 60
+        && request.resource.data.dist is number && request.resource.data.gain is number
+        && request.resource.data.pts is string && request.resource.data.pts.size() <= 300000
+        && request.resource.data.by is string && request.resource.data.by.size() > 0 && request.resource.data.by.size() <= 30
+        && request.resource.data.ts is number
+        && request.resource.data.n is int && request.resource.data.n > 0 && request.resource.data.n <= 20
+        && request.resource.data.size is number && request.resource.data.size <= 15000000
+        && request.resource.data.fname is string && request.resource.data.fname.size() <= 80;
+    }
+    // GPX 원본 파일 조각 (gzip + base64, 한 조각 70만 글자까지)
+    match /gpxfile/{id} {
+      allow read: if true;
+      allow delete: if true;
+      allow create: if id.size() <= 24
+        && request.resource.data.keys().hasOnly(['gid','i','d'])
+        && request.resource.data.gid is string && request.resource.data.gid.size() <= 20
+        && request.resource.data.i is int
+        && request.resource.data.d is string && request.resource.data.d.size() <= 700000;
+    }
     // 계정: 비밀번호 해시만 저장. 하나씩 조회만 되고 목록 조회·수정·삭제는 막음
     match /accounts/{id} {
       allow get: if true;

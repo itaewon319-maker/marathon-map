@@ -306,6 +306,32 @@ button{cursor:pointer}
 .sp h3{margin:0 0 4px;font-size:15px}.sp .d{color:#ff8a4c;font-weight:800;font-size:12px;margin-bottom:4px}
 .sp p{margin:2px 0;font-size:12px;color:var(--mute)}.sp .acts{margin-top:8px}
 .saunaoff{background:var(--panel);color:#ffb27a;border:1px solid var(--line);border-radius:10px;padding:8px 12px;font:800 13px/1 "Gothic A1",system-ui,sans-serif;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+/* GPX 목록 (회원 공유) */
+#gpxtab .gtop{padding:12px 16px 6px;flex:none}
+#gpxup{width:100%;min-height:42px;border-radius:10px;background:var(--hot);border:0;color:#fff;font-weight:800;font-size:14px;cursor:pointer}
+#gpxup:disabled{opacity:.6}
+.gmsg{font-size:12px;color:#ffb27a;padding:6px 2px 0}.gmsg:empty{display:none}
+#gpxlist{list-style:none;margin:0;padding:6px 10px 16px;overflow-y:auto;flex:1;min-height:0;overscroll-behavior:contain}
+#gpxlist li{background:var(--card);border-radius:12px;padding:11px 12px;margin-bottom:8px;border-left:4px solid transparent}
+#gpxlist li.on{border-left-color:var(--gc)}
+#gpxlist .gn{font-weight:800;font-size:15px;line-height:1.35;overflow-wrap:anywhere}
+#gpxlist .gi{font-size:12px;color:var(--mute);margin-top:2px}
+#gpxlist .gi b{color:#9fe3ff;font-weight:700}
+#gpxlist .ga{display:flex;gap:6px;margin-top:8px}
+#gpxlist .ga button{flex:1;min-height:32px;font-size:12px;font-weight:700;border-radius:8px;background:var(--card2);border:1px solid var(--line);color:var(--ink);cursor:pointer}
+#gpxlist .ga button[aria-pressed=true]{background:#123446;border-color:#35c9ff;color:#9fe3ff}
+#gpxlist .ga .gdel{flex:none;padding:0 10px;color:var(--mute)}
+#gpxlist .ga .gdel[data-arm]{background:#ff5a1f;border-color:#ff5a1f;color:#fff}
+.gpxshow{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:10px;box-shadow:0 2px 8px rgba(0,0,0,.35);font:600 12px/1.3 "Gothic A1",system-ui,sans-serif;max-width:240px;padding:4px 6px}
+.gpxshow[hidden]{display:none}
+.gpxshow ul{list-style:none;margin:0;padding:0;max-height:160px;overflow:auto}
+.gpxshow li{display:flex;align-items:center;gap:6px;padding:5px 4px}.gpxshow li+li{border-top:1px solid var(--line)}
+.gpxshow li i{flex:none;width:12px;height:4px;border-radius:2px}
+.gpxshow li b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer;font-weight:700}
+.gpxshow li button{flex:none;background:none;border:0;color:var(--mute);cursor:pointer;font-size:14px;padding:0 2px}
+@media (max-width:820px){.gpxshow{max-width:175px}}
+.gpxkm{background:#0e1116;color:#fff;border:2px solid currentColor;border-radius:9px;font:800 10px/1 "Gothic A1",system-ui,sans-serif;padding:2px 5px;white-space:nowrap;transform:translate(-50%,-50%);width:max-content}
+.gpxse{width:16px;height:16px;border-radius:50%;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.5)}
 .pp .multi-list li{padding:6px 0;border-top:1px solid var(--line);cursor:pointer}
 .pp .multi-list li:hover .t{color:var(--hot)}
 .pp .multi-list .t{font-weight:700}
@@ -565,8 +591,13 @@ button{cursor:pointer}
 <div id="detail"></div>
 <div class="head"><h1>전국 <span>마라톤</span> 대회 지도</h1></div>
 <div class="me" id="me"></div>
-<nav class="tabs" role="tablist"><button role="tab" data-tab="roster" aria-selected="true">참가 명단<b id="rcount"></b></button><button role="tab" data-tab="events" aria-selected="false">대회보기</button></nav>
+<nav class="tabs" role="tablist"><button role="tab" data-tab="roster" aria-selected="true">참가 명단<b id="rcount"></b></button><button role="tab" data-tab="events" aria-selected="false">대회보기</button><button role="tab" data-tab="gpx" aria-selected="false">GPX</button></nav>
 <section class="pane" id="roster" role="tabpanel"></section>
+<div class="pane" id="gpxtab" role="tabpanel" hidden>
+<div class="gtop"><button type="button" id="gpxup">+ GPX 올리기</button><input type="file" id="gpxfile" accept=".gpx,application/gpx+xml" multiple hidden><div class="gmsg" aria-live="polite"></div></div>
+<ol id="gpxlist"></ol>
+<div class="src">로그인한 회원만 GPX를 올리고 받을 수 있어요. 올린 사람과 관리자만 지울 수 있어요.</div>
+</div>
 <div class="pane" id="evtab" role="tabpanel" hidden>
 <div class="top">
 <div class="row"><input id="q" type="search" placeholder="대회명·장소 검색" aria-label="검색"></div>
@@ -712,6 +743,7 @@ async function initCloud(){
     const [{initializeApp},f]=await Promise.all([import(`https://www.gstatic.com/firebasejs/${V}/firebase-app.js`),import(`https://www.gstatic.com/firebasejs/${V}/firebase-firestore.js`)]);
     const db=f.getFirestore(initializeApp(FIREBASE_CONFIG));
     cloud={db,f};
+    gpxListen();
     let first=true;
     // 앞으로 열릴 대회의 등록만 불러옵니다(무료 읽기 한도 절약).
     const ymd=`${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
@@ -898,6 +930,7 @@ async function setBase(n){
   document.querySelectorAll('.basemap button').forEach(x=>x.setAttribute('aria-pressed',x.textContent===n));
   if(lastList.length)drawMarkers(lastList);
   if(sauna.e)saunaDraw();
+  gpxDraw();
   glCheck(l);
   return l;
 }
@@ -1123,7 +1156,7 @@ function openLogin(){
   $('login').hidden=false;
 }
 function afterAuth(){
-  renderMe();renderRoster();
+  renderMe();renderRoster();renderGpx();
   refreshJoins();
   setSheet($('side').classList.contains('open'),$('side').classList.contains('dmode'));
 }
@@ -1311,7 +1344,7 @@ function initRosterEdit(){
 function setTab(t){
   state.tab=t;
   document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t));
-  $('roster').hidden=t!=='roster';$('evtab').hidden=t!=='events';
+  $('roster').hidden=t!=='roster';$('evtab').hidden=t!=='events';$('gpxtab').hidden=t!=='gpx';if(t==='gpx')renderGpx();
 }
 
 const STAR='<i class="star" title="우리 회원 참가">★</i>';
@@ -1669,6 +1702,159 @@ async function saunaToggle(btn){
   }
 }
 document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('.sauna-btn');if(b){ev.preventDefault();saunaToggle(b)}});
+// ---------- GPX 목록 (회원 공유) ----------
+// 목록(gpx): 이름·거리·오르막·올린 사람과 지도에 그릴 간단한 경로. 원본 파일(gpxfile): gzip으로 줄여 조각으로 저장.
+// Firebase에 연결되지 않으면 이 브라우저에만 저장합니다.
+const GPX_COLORS=['#35c9ff','#ff5ad1','#ffd23f','#3ddc84','#a98bff','#ff8a4c'],GPX_CHUNK=700000,GPX_MAX=15e6;
+const gpx={layer:L.layerGroup().addTo(map),list:[],shown:new Map()};// list: 공유 목록, shown: 지도에 보이는 것(id→그릴 데이터)
+const posLL=(lat,lng)=>base==='대동여지도'?ddLL(...ddUV(lng,lat)):L.latLng(lat,lng);
+const gpxBy=()=>{const u=Auth.get();return u?(u.master?'Master':`${u.team} ${u.name}`):''};
+const gpxMine=g=>{const u=Auth.get();return !!u&&(u.master||g.by===gpxBy())};
+// 구글 polyline 방식으로 좌표를 짧은 글자로 바꿈
+function encPoly(pts){let o='',pl=0,pg=0;const e=v=>{v=v<0?~(v<<1):v<<1;let r='';while(v>=32){r+=String.fromCharCode((32|(v&31))+63);v>>=5}return r+String.fromCharCode(v+63)};
+  for(const[a,b]of pts){const la=Math.round(a*1e5),lg=Math.round(b*1e5);o+=e(la-pl)+e(lg-pg);pl=la;pg=lg}return o}
+function decPoly(s){const o=[];let i=0,la=0,lg=0;const d=()=>{let r=0,sh=0,b;do{b=s.charCodeAt(i++)-63;r|=(b&31)<<sh;sh+=5}while(b>=32);return r&1?~(r>>1):r>>1};
+  while(i<s.length){la+=d();lg+=d();o.push([la/1e5,lg/1e5])}return o}
+function thin(pts,max){if(pts.length<=max)return pts;const step=pts.length/max,o=[];for(let i=0;i<max;i++)o.push(pts[Math.floor(i*step)]);o.push(pts[pts.length-1]);return o}
+function parseGPX(text,fname){
+  const x=new DOMParser().parseFromString(text,'application/xml');
+  if(x.querySelector('parsererror'))throw '이 파일은 GPX 형식이 아니에요';
+  const read=el=>[+el.getAttribute('lat'),+el.getAttribute('lon'),(e=>e?+e.textContent:null)(el.getElementsByTagName('ele')[0])];
+  let segs=[...x.getElementsByTagName('trkseg')].map(sg=>[...sg.getElementsByTagName('trkpt')].map(read));
+  if(!segs.some(s=>s.length))segs=[...x.getElementsByTagName('rte')].map(r=>[...r.getElementsByTagName('rtept')].map(read));
+  segs=segs.map(s=>s.filter(p=>isFinite(p[0])&&isFinite(p[1])&&(p[0]||p[1]))).filter(s=>s.length>1);
+  if(!segs.length)throw '경로(트랙) 정보가 없는 GPX예요';
+  let dist=0,gain=0;
+  segs.forEach(s=>{for(let i=1;i<s.length;i++){dist+=distM(s[i-1][0],s[i-1][1],s[i][0],s[i][1]);const a=s[i-1][2],b=s[i][2];if(a!=null&&b!=null&&b>a)gain+=b-a}});
+  const total=segs.reduce((n,s)=>n+s.length,0);
+  const pts=segs.map(s=>encPoly(thin(s,Math.max(2,Math.round(1500*s.length/total))))).join(' ');
+  const nm=x.querySelector('metadata > name, trk > name, rte > name');
+  return{name:(nm&&nm.textContent.trim()||fname.replace(/\.gpx$/i,'')).slice(0,60),dist:Math.round(dist),gain:Math.round(gain),pts};
+}
+const b64=u8=>{let s='';for(let i=0;i<u8.length;i+=32768)s+=String.fromCharCode(...u8.subarray(i,i+32768));return btoa(s)};
+const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const gzip=async(buf,de)=>new Uint8Array(await new Response(new Blob([buf]).stream().pipeThrough(de?new DecompressionStream('gzip'):new CompressionStream('gzip'))).arrayBuffer());
+const GpxStore={k:'mm_gpx_v1',fk:'mm_gpxfile_v1:',cache:[],err:'',
+  local(){try{return JSON.parse(localStorage.getItem(this.k))||[]}catch(_){return[]}},
+  all(){return (cloud&&cloud.gpxOk!==false?this.cache:this.local()).slice().sort((a,b)=>b.ts-a.ts)},
+  useCloud(){return !!cloud&&cloud.gpxOk!==false},
+  async add(meta,chunks){
+    const id='g'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+    if(this.useCloud()){const f=cloud.f;
+      for(let i=0;i<chunks.length;i++)await f.setDoc(f.doc(cloud.db,'gpxfile',`${id}_${i}`),{gid:id,i,d:chunks[i]});
+      await f.setDoc(f.doc(cloud.db,'gpx',id),meta);
+      if(!this.cache.some(x=>x.id===id))this.cache=[...this.cache,{id,...meta}];return id}
+    chunks.forEach((c,i)=>localStorage.setItem(this.fk+id+'_'+i,c));
+    localStorage.setItem(this.k,JSON.stringify([...this.local(),{id,...meta}]));return id},
+  async file(g){
+    const parts=[];
+    for(let i=0;i<g.n;i++){
+      if(this.useCloud()){const d=await cloud.f.getDoc(cloud.f.doc(cloud.db,'gpxfile',`${g.id}_${i}`));if(!d.exists())throw 'missing';parts.push(d.data().d)}
+      else{const c=localStorage.getItem(this.fk+g.id+'_'+i);if(c==null)throw 'missing';parts.push(c)}
+    }
+    return gzip(unb64(parts.join('')),true)},
+  async remove(g){
+    if(this.useCloud()){const f=cloud.f;await f.deleteDoc(f.doc(cloud.db,'gpx',g.id));for(let i=0;i<g.n;i++)await f.deleteDoc(f.doc(cloud.db,'gpxfile',`${g.id}_${i}`)).catch(()=>{});this.cache=this.cache.filter(x=>x.id!==g.id);return}
+    for(let i=0;i<g.n;i++)localStorage.removeItem(this.fk+g.id+'_'+i);
+    localStorage.setItem(this.k,JSON.stringify(this.local().filter(x=>x.id!==g.id)))}};
+// Firebase 목록 실시간 받기 (initCloud가 끝난 뒤 한 번)
+function gpxListen(){
+  if(!cloud||cloud.gpxListen)return;cloud.gpxListen=true;
+  cloud.f.onSnapshot(cloud.f.collection(cloud.db,'gpx'),snap=>{cloud.gpxOk=true;GpxStore.cache=snap.docs.map(d=>({id:d.id,...d.data()}));renderGpx()},
+    err=>{console.error('GPX 목록 읽기 실패(규칙 확인 필요)',err);cloud.gpxOk=false;GpxStore.err='GPX 목록을 불러오지 못했어요. 관리자가 Firebase 규칙을 적용해야 해요.';renderGpx()});
+}
+const gpxInfo=g=>`${(g.dist/1000).toFixed(2)}km${g.gain?` · 오르막 ${g.gain}m`:''}`;
+const ymdTxt=ts=>{const d=new Date(ts);return `${d.getFullYear()}.${d.getMonth()+1}.${d.getDate()}`};
+function renderGpx(){
+  if(!$('gpxlist'))return;
+  if(cloud&&!cloud.gpxListen)gpxListen();
+  const u=Auth.get(),list=GpxStore.all();
+  $('gpxup').textContent=u?'+ GPX 올리기':'로그인하고 GPX 올리기';
+  if(GpxStore.err&&cloud&&cloud.gpxOk===false)$('gpxtab').querySelector('.gmsg').textContent=GpxStore.err;
+  $('gpxlist').innerHTML=list.length?list.map(g=>{const on=gpx.shown.get(g.id);return `<li data-gid="${esc(g.id)}" class="${on?'on':''}" style="--gc:${on?on.color:'transparent'}">
+    <div class="gn">${esc(g.name)}</div><div class="gi"><b>${gpxInfo(g)}</b> · ${esc(g.by)} · ${ymdTxt(g.ts)}</div>
+    <div class="ga"><button type="button" data-gact="show" aria-pressed="${!!on}">${on?'지도에서 숨기기':'지도에 보기'}</button><button type="button" data-gact="get">${u?'다운로드':'로그인하고 받기'}</button>${gpxMine(g)?'<button type="button" class="gdel" data-gact="del">삭제</button>':''}</div></li>`}).join('')
+    :`<li class="empty" style="background:none">아직 올라온 GPX가 없어요.${u?'':'<br>로그인하면 GPX를 올릴 수 있어요.'}</li>`;
+  // 목록에서 지워진 경로는 지도에서도 내림
+  let ch=false;for(const id of [...gpx.shown.keys()])if(!list.some(g=>g.id===id)){gpx.shown.delete(id);ch=true}
+  if(ch)gpxDraw();
+}
+function gpxMsg(m){const el=$('gpxtab').querySelector('.gmsg');el.textContent=m||'';clearTimeout(gpxMsg.t);if(m)gpxMsg.t=setTimeout(()=>el.textContent='',8000)}
+async function gpxUpload(files){
+  const u=Auth.get();if(!u)return openLogin();
+  const btn=$('gpxup'),ok=[],bad=[];btn.disabled=true;
+  for(const f of files){
+    btn.textContent=`올리는 중… ${f.name}`;
+    if(!/\.gpx$/i.test(f.name)){bad.push(`${f.name}: GPX 파일이 아니에요`);continue}
+    if(f.size>GPX_MAX){bad.push(`${f.name}: 15MB보다 커요`);continue}
+    try{
+      const buf=await f.arrayBuffer(),t=parseGPX(new TextDecoder().decode(buf),f.name);
+      if(GpxStore.all().some(g=>g.name===t.name&&g.dist===t.dist)){bad.push(`${t.name}: 이미 올라온 경로예요`);continue}
+      const z=b64(await gzip(buf)),chunks=[];for(let i=0;i<z.length;i+=GPX_CHUNK)chunks.push(z.slice(i,i+GPX_CHUNK));
+      const fname=f.name.replace(/[\\/:*?"<>|]/g,'_').slice(0,80);
+      await GpxStore.add({name:t.name,dist:t.dist,gain:t.gain,pts:t.pts,by:gpxBy(),ts:Date.now(),n:chunks.length,size:f.size,fname},chunks);
+      ok.push(t.name);
+    }catch(err){console.error(err);bad.push(`${f.name}: ${typeof err==='string'?err:err&&err.code==='permission-denied'?'저장 권한이 없어요(관리자가 Firebase 규칙을 적용해야 해요)':err&&err.name==='QuotaExceededError'?'저장 공간이 꽉 찼어요':'올리지 못했어요'}`)}
+  }
+  btn.disabled=false;renderGpx();
+  gpxMsg([...ok.map(n=>`${n} 올렸어요`),...bad].join(' / '));
+}
+async function gpxDownload(g){
+  if(!Auth.get()){alertBar('로그인한 회원만 GPX를 받을 수 있어요.');return openLogin()}
+  try{
+    const data=await GpxStore.file(g),a=document.createElement('a');
+    a.href=URL.createObjectURL(new Blob([data],{type:'application/gpx+xml'}));a.download=g.fname||g.name+'.gpx';
+    document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),10000);
+  }catch(err){console.error(err);alertBar('파일을 받지 못했어요. 잠시 뒤 다시 해 주세요.')}
+}
+function gpxToggle(g){
+  if(gpx.shown.has(g.id)){gpx.shown.delete(g.id);gpxDraw();renderGpx();return}
+  const used=[...gpx.shown.values()].map(x=>x.color);
+  gpx.shown.set(g.id,{id:g.id,name:g.name,dist:g.dist,gain:g.gain,by:g.by,color:GPX_COLORS.find(c=>!used.includes(c))||GPX_COLORS[gpx.shown.size%GPX_COLORS.length],segs:String(g.pts||'').split(' ').filter(Boolean).map(decPoly)});
+  gpxDraw();renderGpx();gpxFit(gpx.shown.get(g.id));if(mobile())setSheet(false,false);
+}
+function gpxDraw(){
+  gpx.layer.clearLayers();
+  for(const t of gpx.shown.values()){
+    const popup=`<div class="pp"><h3>${esc(t.name)}</h3><div class="when" style="color:${t.color}">${gpxInfo(t)}</div><div class="intro">올린 사람: ${esc(t.by)}</div></div>`;
+    t.segs.forEach(sg=>{const ll=sg.map(p=>posLL(p[0],p[1]));
+      L.polyline(ll,{color:'#0e1116',weight:8,opacity:.55,interactive:false}).addTo(gpx.layer);
+      L.polyline(ll,{color:t.color,weight:4.5,opacity:.95}).bindPopup(popup,{maxWidth:260}).addTo(gpx.layer)});
+    const all=t.segs.flat();let acc=0,next=5000;
+    for(let i=1;i<all.length;i++){acc+=distM(all[i-1][0],all[i-1][1],all[i][0],all[i][1]);
+      if(acc>=next&&next<t.dist-500){L.marker(posLL(all[i][0],all[i][1]),{interactive:false,icon:L.divIcon({className:'',html:`<div class="gpxkm" style="color:${t.color}">${next/1000}</div>`,iconSize:[0,0]})}).addTo(gpx.layer);next+=5000}}
+    if(all.length){const se=(p,c,ti)=>L.marker(posLL(p[0],p[1]),{title:ti,icon:L.divIcon({className:'',html:`<div class="gpxse" style="background:${c}"></div>`,iconSize:[16,16]})}).bindPopup(popup,{maxWidth:260}).addTo(gpx.layer);
+      se(all[all.length-1],'#ff4d4d',t.name+' 도착');se(all[0],'#3ddc84',t.name+' 출발')}
+  }
+  // 지도 왼쪽 위: 지금 보이는 경로 목록
+  const box=gpxCtl.getContainer();box.hidden=!gpx.shown.size;
+  box.querySelector('ul').innerHTML=[...gpx.shown.values()].map(t=>`<li><i style="background:${t.color}"></i><b data-gfit="${esc(t.id)}" title="${esc(t.name)}">${esc(t.name)}</b><button type="button" data-ghide="${esc(t.id)}" aria-label="${esc(t.name)} 숨기기">✕</button></li>`).join('');
+}
+function gpxFit(t){
+  const pts=t.segs.flat().map(p=>posLL(p[0],p[1]));
+  if(pts.length)map.fitBounds(L.latLngBounds(pts),mobile()?{paddingTopLeft:[30,90],paddingBottomRight:[30,120]}:{padding:[50,50]});
+}
+const GpxCtl=L.Control.extend({options:{position:'topleft'},onAdd(){
+  const d=L.DomUtil.create('div','gpxshow');d.hidden=true;d.innerHTML='<ul></ul>';
+  L.DomEvent.disableClickPropagation(d);L.DomEvent.disableScrollPropagation(d);
+  d.onclick=e=>{const f=e.target.closest('[data-gfit]');if(f){const t=gpx.shown.get(f.dataset.gfit);if(t)gpxFit(t);return}
+    const h=e.target.closest('[data-ghide]');if(h){gpx.shown.delete(h.dataset.ghide);gpxDraw();renderGpx()}};
+  return d}});
+const gpxCtl=new GpxCtl().addTo(map);
+$('gpxup').onclick=()=>Auth.get()?$('gpxfile').click():openLogin();
+$('gpxfile').onchange=()=>{const fs=[...$('gpxfile').files];$('gpxfile').value='';if(fs.length)gpxUpload(fs)};
+$('gpxlist').onclick=e=>{
+  const b=e.target.closest('[data-gact]');if(!b)return;
+  const g=GpxStore.all().find(x=>x.id===b.closest('li').dataset.gid);if(!g)return;
+  const a=b.dataset.gact;
+  if(a==='show')return gpxToggle(g);
+  if(a==='get')return gpxDownload(g);
+  if(a==='del'){
+    if(!gpxMine(g))return;
+    if(!b.dataset.arm){b.dataset.arm='1';b.textContent='한 번 더';setTimeout(()=>{if(b.isConnected){delete b.dataset.arm;b.textContent='삭제'}},4000);return}
+    b.disabled=true;GpxStore.remove(g).then(()=>{gpx.shown.delete(g.id);gpxDraw();renderGpx();gpxMsg(`${g.name} 삭제했어요`)}).catch(err=>{console.error(err);b.disabled=false;gpxMsg('삭제하지 못했어요')});
+  }
+};
 
 // 모바일 하단 패널: 손가락으로 밀어 올리면 열리고 끌어 내리면 닫힙니다.
 const MID=()=>Math.round(innerHeight*0.55);

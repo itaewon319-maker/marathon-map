@@ -38,3 +38,5 @@ python update.py --refresh    # 상세 페이지 캐시 무시
 - 주소 끝에 `#selftest`나 `#board`를 붙이면 첫 화면을 건너뜁니다.
 
 대회 팝업의 '♨ 주변 사우나 보기'를 누르면 대회장 반경 3km 안의 사우나·찜질방을 카카오 장소 검색으로 찾아 지도에 표시합니다(카카오가 안 되면 OpenStreetMap).
+
+'GPX' 탭에서 로그인한 회원이 GPX 파일을 올리고 받을 수 있습니다. 목록과 간단한 경로는 Firestore `gpx`, 원본 파일(gzip 조각)은 `gpxfile`에 저장되며, 누구나 '지도에 보기'로 코스를 볼 수 있습니다. 규칙은 `firestore.rules`에 있습니다.
