@@ -34,6 +34,19 @@ service cloud.firestore {
         && (!('lng' in request.resource.data) || request.resource.data.lng is number)
         && (!('del' in request.resource.data) || request.resource.data.del is bool);
     }
+    // 개인 페이지: 소속_이름 문서 하나에 대회 기록(runs)과 신발(shoes). 이름을 아는 문서만 열 수 있고 전체 목록은 막음
+    match /profiles/{id} {
+      allow get: if true;
+      allow list, delete: if false;
+      allow create, update: if id.size() <= 20
+        && request.resource.data.keys().hasOnly(['team','name','runs','shoes','ts'])
+        && request.resource.data.team in ['옥수수','살방','꼬비단']
+        && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 12
+        && (resource == null || (request.resource.data.team == resource.data.team && request.resource.data.name == resource.data.name))
+        && request.resource.data.runs is list && request.resource.data.runs.size() <= 300
+        && request.resource.data.shoes is list && request.resource.data.shoes.size() <= 100
+        && request.resource.data.ts is number;
+    }
     // GPX 목록: 이름·거리·간단한 경로. 정해진 모양만 허용
     match /gpx/{id} {
       allow read: if true;
