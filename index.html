@@ -320,6 +320,18 @@ button{cursor:pointer}
 #gpxlist .ga{display:flex;gap:6px;margin-top:8px}
 #gpxlist .ga button{flex:1;min-height:32px;font-size:12px;font-weight:700;border-radius:8px;background:var(--card2);border:1px solid var(--line);color:var(--ink);cursor:pointer}
 #gpxlist .ga button[aria-pressed=true]{background:#123446;border-color:#35c9ff;color:#9fe3ff}
+#gpxlist .gg{padding:0;overflow:hidden}
+#gpxlist .ggh{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:none;border:0;color:inherit;font:inherit;padding:11px 12px 0;min-height:44px;cursor:pointer}
+#gpxlist .ggh>span{flex:1;min-width:0}
+#gpxlist .ggh::after{content:"";flex:none;width:8px;height:8px;margin:0 4px 4px;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:rotate(45deg);transition:transform .15s}
+#gpxlist .ggh[aria-expanded=true]::after{transform:translateY(4px) rotate(225deg)}
+#gpxlist .ggh .gn,#gpxlist .ggh .gi{display:block}
+#gpxlist .gg>.ga{padding:0 12px 11px}
+#gpxlist .gg ul{list-style:none;margin:0;padding:0 8px 4px;border-top:1px solid var(--line)}
+#gpxlist .gg ul[hidden]{display:none}
+#gpxlist .gg ul li{background:transparent;border-radius:0;margin:0;padding:10px 6px 10px 8px}
+#gpxlist .gg ul li+li{border-top:1px solid var(--line)}
+#gpxlist .gg ul .gn{font-size:14px}
 #gpxlist .ga .gdel{flex:none;padding:0 10px;color:var(--mute)}
 #gpxlist .ga .gdel[data-arm]{background:#ff5a1f;border-color:#ff5a1f;color:#fff}
 .gpxshow{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:10px;box-shadow:0 2px 8px rgba(0,0,0,.35);font:600 12px/1.3 "Gothic A1",system-ui,sans-serif;max-width:240px;padding:4px 6px}
@@ -1706,7 +1718,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.clos
 // 목록(gpx): 이름·거리·오르막·올린 사람과 지도에 그릴 간단한 경로. 원본 파일(gpxfile): gzip으로 줄여 조각으로 저장.
 // Firebase에 연결되지 않으면 이 브라우저에만 저장합니다.
 const GPX_COLORS=['#35c9ff','#ff5ad1','#ffd23f','#3ddc84','#a98bff','#ff8a4c'],GPX_CHUNK=700000,GPX_MAX=15e6;
-const gpx={layer:L.layerGroup().addTo(map),list:[],shown:new Map()};// list: 공유 목록, shown: 지도에 보이는 것(id→그릴 데이터)
+const gpx={layer:L.layerGroup().addTo(map),list:[],shown:new Map(),open:new Set()};// list: 공유 목록, shown: 지도에 보이는 것(id→그릴 데이터)
 const posLL=(lat,lng)=>base==='대동여지도'?ddLL(...ddUV(lng,lat)):L.latLng(lat,lng);
 const gpxBy=()=>{const u=Auth.get();return u?(u.master?'Master':`${u.team} ${u.name}`):''};
 const gpxMine=g=>{const u=Auth.get();return !!u&&(u.master||g.by===gpxBy())};
@@ -1763,6 +1775,14 @@ function gpxListen(){
   cloud.f.onSnapshot(cloud.f.collection(cloud.db,'gpx'),snap=>{cloud.gpxOk=true;GpxStore.cache=snap.docs.map(d=>({id:d.id,...d.data()}));renderGpx()},
     err=>{console.error('GPX 목록 읽기 실패(규칙 확인 필요)',err);cloud.gpxOk=false;GpxStore.err='GPX 목록을 불러오지 못했어요. 관리자가 Firebase 규칙을 적용해야 해요.';renderGpx()});
 }
+// 묶음: '경기둘레길 부천 55코스'처럼 'OO … N코스' 이름이 2개 이상이면 첫 낱말로 묶습니다(저장된 데이터는 그대로).
+const gpxKey=n=>{const m=/^(\S+)\s+(?:.*\D)?(\d+)\s*코스$/.exec(String(n).trim());return m?{key:m[1],no:+m[2]}:null};
+function gpxGroups(list){
+  const m=new Map();
+  for(const g of list){const k=gpxKey(g.name);if(k)(m.get(k.key)||m.set(k.key,[]).get(k.key)).push(g)}
+  for(const [k,a] of m){if(a.length<2)m.delete(k);else a.sort((x,y)=>gpxKey(x.name).no-gpxKey(y.name).no||x.name.localeCompare(y.name))}
+  return m;
+}
 const gpxInfo=g=>`${(g.dist/1000).toFixed(2)}km${g.gain?` · 오르막 ${g.gain}m`:''}`;
 const ymdTxt=ts=>{const d=new Date(ts);return `${d.getFullYear()}.${d.getMonth()+1}.${d.getDate()}`};
 function renderGpx(){
@@ -1771,9 +1791,18 @@ function renderGpx(){
   const u=Auth.get(),list=GpxStore.all();
   $('gpxup').textContent=u?'+ GPX 올리기':'로그인하고 GPX 올리기';
   if(GpxStore.err&&cloud&&cloud.gpxOk===false)$('gpxtab').querySelector('.gmsg').textContent=GpxStore.err;
-  $('gpxlist').innerHTML=list.length?list.map(g=>{const on=gpx.shown.get(g.id);return `<li data-gid="${esc(g.id)}" class="${on?'on':''}" style="--gc:${on?on.color:'transparent'}">
-    <div class="gn">${esc(g.name)}</div><div class="gi"><b>${gpxInfo(g)}</b> · ${esc(g.by)} · ${ymdTxt(g.ts)}</div>
-    <div class="ga"><button type="button" data-gact="show" aria-pressed="${!!on}">${on?'지도에서 숨기기':'지도에 보기'}</button><button type="button" data-gact="get">${u?'다운로드':'로그인하고 받기'}</button>${gpxMine(g)?'<button type="button" class="gdel" data-gact="del">삭제</button>':''}</div></li>`}).join('')
+  const item=(g,name)=>{const on=gpx.shown.get(g.id);return `<li data-gid="${esc(g.id)}" class="${on?'on':''}" style="--gc:${on?on.color:'transparent'}">
+    <div class="gn">${esc(name||g.name)}</div><div class="gi"><b>${gpxInfo(g)}</b> · ${esc(g.by)} · ${ymdTxt(g.ts)}</div>
+    <div class="ga"><button type="button" data-gact="show" aria-pressed="${!!on}">${on?'지도에서 숨기기':'지도에 보기'}</button><button type="button" data-gact="get">${u?'다운로드':'로그인하고 받기'}</button>${gpxMine(g)?'<button type="button" class="gdel" data-gact="del">삭제</button>':''}</div></li>`};
+  const groups=gpxGroups(list),done=new Set();
+  $('gpxlist').innerHTML=list.length?list.map(g=>{
+    const k=(gpxKey(g.name)||{}).key,a=groups.get(k);if(!a)return item(g);
+    if(done.has(k))return '';done.add(k);
+    const n=a.filter(x=>gpx.shown.has(x.id)).length,all=n===a.length,open=gpx.open.has(k);
+    return `<li class="gg${n?' on':''}" data-ggid="${esc(k)}" style="--gc:${n?GPX_COLORS[0]:'transparent'}">
+    <button type="button" class="ggh" data-gact="fold" aria-expanded="${open}"><span><span class="gn">${esc(k)}</span><span class="gi"><b>${a.length}개 코스 · ${(a.reduce((t,x)=>t+x.dist,0)/1000).toFixed(1)}km</b>${n?` · ${n}개 표시 중`:''}</span></span></button>
+    <div class="ga"><button type="button" data-gact="gshow" aria-pressed="${all}">${all?'지도에서 모두 숨기기':'지도에 모두 보기'}</button>${n&&!all?'<button type="button" data-gact="ghide">표시한 코스 숨기기</button>':''}</div>
+    <ul${open?'':' hidden'}>${open?a.map(x=>item(x,x.name.trim().slice(k.length).trim())).join(''):''}</ul></li>`}).join('')
     :`<li class="empty" style="background:none">아직 올라온 GPX가 없어요.${u?'':'<br>로그인하면 GPX를 올릴 수 있어요.'}</li>`;
   // 목록에서 지워진 경로는 지도에서도 내림
   let ch=false;for(const id of [...gpx.shown.keys()])if(!list.some(g=>g.id===id)){gpx.shown.delete(id);ch=true}
@@ -1797,7 +1826,7 @@ async function gpxUpload(files){
     }catch(err){console.error(err);bad.push(`${f.name}: ${typeof err==='string'?err:err&&err.code==='permission-denied'?'저장 권한이 없어요(관리자가 Firebase 규칙을 적용해야 해요)':err&&err.name==='QuotaExceededError'?'저장 공간이 꽉 찼어요':'올리지 못했어요'}`)}
   }
   btn.disabled=false;renderGpx();
-  gpxMsg([...ok.map(n=>`${n} 올렸어요`),...bad].join(' / '));
+  gpxMsg([...(ok.length>3?[`${ok.length}개 올렸어요`]:ok.map(n=>`${n} 올렸어요`)),...bad].join(' / '));
 }
 async function gpxDownload(g){
   if(!Auth.get()){alertBar('로그인한 회원만 GPX를 받을 수 있어요.');return openLogin()}
@@ -1807,19 +1836,29 @@ async function gpxDownload(g){
     document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),10000);
   }catch(err){console.error(err);alertBar('파일을 받지 못했어요. 잠시 뒤 다시 해 주세요.')}
 }
+const gpxSegs=g=>String(g.pts||'').split(' ').filter(Boolean).map(decPoly);
+// 묶음 전체를 지도에 보이거나(on) 내립니다. 이웃한 코스끼리 색이 다르게 차례로 칠합니다.
+function gpxGroupShow(k,on){
+  const a=gpxGroups(GpxStore.all()).get(k)||[];
+  a.forEach((g,i)=>{gpx.shown.delete(g.id);if(on)gpx.shown.set(g.id,{id:g.id,name:g.name,dist:g.dist,gain:g.gain,by:g.by,color:GPX_COLORS[i%GPX_COLORS.length],segs:gpxSegs(g)})});
+  gpxDraw();renderGpx();
+  if(on&&a.length){gpxFit({segs:a.flatMap(g=>gpx.shown.get(g.id).segs)});if(mobile())setSheet(false,false)}
+}
 function gpxToggle(g){
   if(gpx.shown.has(g.id)){gpx.shown.delete(g.id);gpxDraw();renderGpx();return}
   const used=[...gpx.shown.values()].map(x=>x.color);
-  gpx.shown.set(g.id,{id:g.id,name:g.name,dist:g.dist,gain:g.gain,by:g.by,color:GPX_COLORS.find(c=>!used.includes(c))||GPX_COLORS[gpx.shown.size%GPX_COLORS.length],segs:String(g.pts||'').split(' ').filter(Boolean).map(decPoly)});
+  gpx.shown.set(g.id,{id:g.id,name:g.name,dist:g.dist,gain:g.gain,by:g.by,color:GPX_COLORS.find(c=>!used.includes(c))||GPX_COLORS[gpx.shown.size%GPX_COLORS.length],segs:gpxSegs(g)});
   gpxDraw();renderGpx();gpxFit(gpx.shown.get(g.id));if(mobile())setSheet(false,false);
 }
 function gpxDraw(){
   gpx.layer.clearLayers();
+  const many=gpx.shown.size>8; // 많이 볼 때는 거리·출발·도착 표시를 빼고 선만
   for(const t of gpx.shown.values()){
     const popup=`<div class="pp"><h3>${esc(t.name)}</h3><div class="when" style="color:${t.color}">${gpxInfo(t)}</div><div class="intro">올린 사람: ${esc(t.by)}</div></div>`;
     t.segs.forEach(sg=>{const ll=sg.map(p=>posLL(p[0],p[1]));
       L.polyline(ll,{color:'#0e1116',weight:8,opacity:.55,interactive:false}).addTo(gpx.layer);
       L.polyline(ll,{color:t.color,weight:4.5,opacity:.95}).bindPopup(popup,{maxWidth:260}).addTo(gpx.layer)});
+    if(many)continue;
     const all=t.segs.flat();let acc=0,next=5000;
     for(let i=1;i<all.length;i++){acc+=distM(all[i-1][0],all[i-1][1],all[i][0],all[i][1]);
       if(acc>=next&&next<t.dist-500){L.marker(posLL(all[i][0],all[i][1]),{interactive:false,icon:L.divIcon({className:'',html:`<div class="gpxkm" style="color:${t.color}">${next/1000}</div>`,iconSize:[0,0]})}).addTo(gpx.layer);next+=5000}}
@@ -1828,7 +1867,9 @@ function gpxDraw(){
   }
   // 지도 왼쪽 위: 지금 보이는 경로 목록
   const box=gpxCtl.getContainer();box.hidden=!gpx.shown.size;
-  box.querySelector('ul').innerHTML=[...gpx.shown.values()].map(t=>`<li><i style="background:${t.color}"></i><b data-gfit="${esc(t.id)}" title="${esc(t.name)}">${esc(t.name)}</b><button type="button" data-ghide="${esc(t.id)}" aria-label="${esc(t.name)} 숨기기">✕</button></li>`).join('');
+  const full=[...gpxGroups(GpxStore.all())].filter(([,a])=>a.every(g=>gpx.shown.has(g.id))),inFull=new Set(full.flatMap(([,a])=>a.map(g=>g.id)));
+  box.querySelector('ul').innerHTML=full.map(([k,a])=>`<li><i style="background:linear-gradient(90deg,${GPX_COLORS.slice(0,3).join()})"></i><b data-ggfit="${esc(k)}" title="${esc(k)}">${esc(k)} ${a.length}개 코스</b><button type="button" data-gghide="${esc(k)}" aria-label="${esc(k)} 모두 숨기기">✕</button></li>`).join('')
+    +[...gpx.shown.values()].filter(t=>!inFull.has(t.id)).map(t=>`<li><i style="background:${t.color}"></i><b data-gfit="${esc(t.id)}" title="${esc(t.name)}">${esc(t.name)}</b><button type="button" data-ghide="${esc(t.id)}" aria-label="${esc(t.name)} 숨기기">✕</button></li>`).join('');
 }
 function gpxFit(t){
   const pts=t.segs.flat().map(p=>posLL(p[0],p[1]));
@@ -1837,7 +1878,9 @@ function gpxFit(t){
 const GpxCtl=L.Control.extend({options:{position:'topleft'},onAdd(){
   const d=L.DomUtil.create('div','gpxshow');d.hidden=true;d.innerHTML='<ul></ul>';
   L.DomEvent.disableClickPropagation(d);L.DomEvent.disableScrollPropagation(d);
-  d.onclick=e=>{const f=e.target.closest('[data-gfit]');if(f){const t=gpx.shown.get(f.dataset.gfit);if(t)gpxFit(t);return}
+  d.onclick=e=>{const gh=e.target.closest('[data-gghide]');if(gh)return gpxGroupShow(gh.dataset.gghide,false);
+    const gf=e.target.closest('[data-ggfit]');if(gf){const a=gpxGroups(GpxStore.all()).get(gf.dataset.ggfit)||[];return gpxFit({segs:a.flatMap(g=>(gpx.shown.get(g.id)||{segs:[]}).segs)})}
+    const f=e.target.closest('[data-gfit]');if(f){const t=gpx.shown.get(f.dataset.gfit);if(t)gpxFit(t);return}
     const h=e.target.closest('[data-ghide]');if(h){gpx.shown.delete(h.dataset.ghide);gpxDraw();renderGpx()}};
   return d}});
 const gpxCtl=new GpxCtl().addTo(map);
@@ -1845,6 +1888,11 @@ $('gpxup').onclick=()=>Auth.get()?$('gpxfile').click():openLogin();
 $('gpxfile').onchange=()=>{const fs=[...$('gpxfile').files];$('gpxfile').value='';if(fs.length)gpxUpload(fs)};
 $('gpxlist').onclick=e=>{
   const b=e.target.closest('[data-gact]');if(!b)return;
+  const k=b.closest('li').dataset.ggid;
+  if(k!=null){
+    if(b.dataset.gact==='fold'){gpx.open.has(k)?gpx.open.delete(k):gpx.open.add(k);renderGpx();const h=[...$('gpxlist').querySelectorAll('.gg')].find(x=>x.dataset.ggid===k);if(h)h.querySelector('.ggh').focus({preventScroll:true});return}
+    return gpxGroupShow(k,b.dataset.gact==='gshow'&&b.getAttribute('aria-pressed')!=='true');
+  }
   const g=GpxStore.all().find(x=>x.id===b.closest('li').dataset.gid);if(!g)return;
   const a=b.dataset.gact;
   if(a==='show')return gpxToggle(g);
