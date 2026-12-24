@@ -596,7 +596,7 @@ button{cursor:pointer}
 <div class="pane" id="gpxtab" role="tabpanel" hidden>
 <div class="gtop"><button type="button" id="gpxup">+ GPX 올리기</button><input type="file" id="gpxfile" accept=".gpx,application/gpx+xml" multiple hidden><div class="gmsg" aria-live="polite"></div></div>
 <ol id="gpxlist"></ol>
-<div class="src">로그인한 회원만 GPX를 올리고 받을 수 있어요. 올린 사람과 관리자만 지울 수 있어요.</div>
+<div class="src">로그인한 회원만 GPX를 올리고 받을 수 있어요. 삭제는 관리자만 할 수 있어요.</div>
 </div>
 <div class="pane" id="evtab" role="tabpanel" hidden>
 <div class="top">
@@ -740,9 +740,11 @@ async function initCloud(){
   if(!FIREBASE_CONFIG)return;
   try{
     const V='10.12.2';
-    const [{initializeApp},f]=await Promise.all([import(`https://www.gstatic.com/firebasejs/${V}/firebase-app.js`),import(`https://www.gstatic.com/firebasejs/${V}/firebase-firestore.js`)]);
-    const db=f.getFirestore(initializeApp(FIREBASE_CONFIG));
-    cloud={db,f};
+    const [{initializeApp},f,a]=await Promise.all([import(`https://www.gstatic.com/firebasejs/${V}/firebase-app.js`),import(`https://www.gstatic.com/firebasejs/${V}/firebase-firestore.js`),import(`https://www.gstatic.com/firebasejs/${V}/firebase-auth.js`)]);
+    const app=initializeApp(FIREBASE_CONFIG),db=f.getFirestore(app);
+    cloud={db,f,a,auth:a.getAuth(app)};
+    // 관리자 로그인이 서버에서 풀렸으면 화면의 관리자 표시도 풉니다
+    a.onAuthStateChanged(cloud.auth,u=>{if(isMaster()&&!(u&&u.email===ADMIN_EMAIL)){Auth.set(null);afterAuth()}});
     gpxListen();
     let first=true;
     // 앞으로 열릴 대회의 등록만 불러옵니다(무료 읽기 한도 절약).
@@ -772,11 +774,15 @@ const TEAMS=['옥수수','살방','꼬비단'];
 const tmc=t=>{const i=TEAMS.indexOf(t);return i<0?'':' tm'+i};
 const Auth={get(){try{return JSON.parse(localStorage.getItem('mm_user'))}catch(_){return null}},
   set(u){u?localStorage.setItem('mm_user',JSON.stringify(u)):localStorage.removeItem('mm_user')}};
-// Master: 비밀번호를 맞히면 참가 명단을 고칠 수 있습니다. (코드에는 비밀번호의 해시만 둡니다)
-const MASTER_HASH='83125cdd8b11c055a37193b419cc2f76ed36ceca8c10fb89986478e2035ee608';
+// Master: Firebase 로그인으로 확인합니다. 비밀번호나 해시를 코드에 두지 마세요(저장소가 공개입니다).
+// 실제 권한은 firestore.rules의 isAdmin()이 막습니다. 이메일을 바꾸면 규칙도 같이 바꾸세요.
+const ADMIN_EMAIL='master@marathon-map-93e1e.firebaseapp.com';
+let masterSignIn=async pw=>{if(!cloud)throw {code:'no-cloud'};await cloud.a.signInWithEmailAndPassword(cloud.auth,ADMIN_EMAIL,pw)};
+const logout=()=>{if(isMaster()&&cloud)cloud.a.signOut(cloud.auth).catch(e=>console.error(e));Auth.set(null);afterAuth()};
 const isMasterName=n=>/^master$/i.test(n);
 const isMaster=()=>{const u=Auth.get();return !!(u&&u.master)};
-const sha256=async t=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)))].map(b=>b.toString(16).padStart(2,'0')).join('');
+// 삭제는 관리자만 (Firebase에 연결되지 않아 이 기기에만 저장할 때는 예외)
+const canRemove=()=>!cloud||isMaster();
 const isMine=x=>{const u=Auth.get();return !!u&&x.name===u.name&&x.team===u.team};
 const startTxt=s=>{s=String(s||'').trim();if(/^\d{1,2}:\d{2}$/.test(s))return s.padStart(5,'0');if(/^\d{1,2}$/.test(s))return s.padStart(2,'0')+':00';return''};
 const courseOpts=e=>[...new Set(String(e.courses||'').split(',').map(x=>x.trim().replace(/km$/i,'K')).filter(x=>x&&x.length<=8))];
@@ -976,7 +982,7 @@ function popupHTML(list){
   <dl>${rows.map(r=>`<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join('')}</dl>
   ${e.intro?`<div class="intro">${esc(e.intro)}</div>`:''}
   ${e.prec==='city'?'<div class="note">지도 위치는 시 단위 근사치입니다.</div>':''}
-  ${Auth.get()?`<div class="acts"><button type="button" class="evedit" data-edit="${esc(e.id)}">대회 수정</button>${e.edited?`<button type="button" class="jcancel evrev" data-rev="${esc(e.id)}" data-label="원래 정보로">원래 정보로</button>`:''}</div>`:''}<div class="acts">${e.url?`<a class="main" href="${esc(e.url)}" target="_blank" rel="noopener">대회 홈페이지</a>`:''}${dir?`<a href="${esc(dir)}" target="_blank" rel="noopener">길찾기</a>`:''}${e.lat!=null?saunaBtn(e):''}</div>${e.lat!=null?'<div class="sauna-out" aria-live="polite"></div>':''}${dday(e)>=0?joinHTML(e):''}</div>`;
+  ${Auth.get()?`<div class="acts"><button type="button" class="evedit" data-edit="${esc(e.id)}">대회 수정</button>${e.edited&&canRemove()?`<button type="button" class="jcancel evrev" data-rev="${esc(e.id)}" data-label="원래 정보로">원래 정보로</button>`:''}</div>`:''}<div class="acts">${e.url?`<a class="main" href="${esc(e.url)}" target="_blank" rel="noopener">대회 홈페이지</a>`:''}${dir?`<a href="${esc(dir)}" target="_blank" rel="noopener">길찾기</a>`:''}${e.lat!=null?saunaBtn(e):''}</div>${e.lat!=null?'<div class="sauna-out" aria-live="polite"></div>':''}${dday(e)>=0?joinHTML(e):''}</div>`;
 }
 function groupsHTML(list,interactive){
   const g={},tag='span';list.forEach(x=>(g[x.course||'']??=[]).push(x));
@@ -988,7 +994,7 @@ function joinHTML(e){
   if(!u)return head+`<button type="button" class="jlogin">로그인하고 참가 등록</button></div>`;
   if(u.master)return head+`<button type="button" class="jlogin redit" data-redit="${esc(e.id)}">참가 명단 편집</button></div>`;
   const mine=myEntry(e.id),sel=mine?mine.course:opts[0],custom=mine&&mine.course&&!opts.includes(mine.course)?mine.course:'';
-  return head+(mine?`<div class="jdone"><span>✓ <b>${esc(mine.course||'')}</b> 참가 등록됨</span>${cancelBtn(e.id)}</div>`:'')+
+  return head+(mine?`<div class="jdone"><span>✓ <b>${esc(mine.course||'')}</b> 참가 등록됨</span>${canRemove()?cancelBtn(e.id):'<small>취소는 관리자에게 알려 주세요</small>'}</div>`:'')+
   `<form class="jform">  ${opts.length?`<div class="chips">${opts.map(c=>`<button type="button" data-c="${esc(c)}" aria-pressed="${c===sel&&!custom}">${esc(c)}</button>`).join('')}</div>`:''}
   <input name="course" placeholder="${opts.length?'다른 종목이면 직접 입력 (선택)':'종목 (예: 하프)'}" maxlength="12" aria-label="종목 직접 입력" value="${esc(custom)}">
   <button type="submit">${mine?'종목 변경':'참가 등록'}</button><div class="jmsg" aria-live="polite"></div></form></div>`;
@@ -1021,7 +1027,7 @@ function wireJoin(j){
     const pick=j.querySelector('.chips [aria-pressed=true]');
     const course=el['course'].value.trim()||(pick?pick.dataset.c:'');
     Store.add({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),eid:e.id,name,team,course,ts:Date.now(),
-      ev:{id:e.id,name:e.name,date:e.date,start:e.start,region:e.region,venue:e.venue}});
+      ev:(myEntry(e.id)||{}).ev||{id:e.id,name:e.name,date:e.date,start:e.start,region:e.region,venue:e.venue}});
     const was=!!j.querySelector('.jdone');renderRoster();redrawJoin(j,e,`${name} 님${course?' '+course:''} ${was?'종목 변경':'참가 등록'} 완료`);
   };
 }
@@ -1046,7 +1052,7 @@ const ymTxt=d=>`${d.slice(0,4)}년 ${+d.slice(5,7)}월`;
 function boardHTML(rows,side,pdf){
   return `<div class="bd${side?' side':''}"><header><div><h2>대회 참가자 명단</h2>${legendHTML()}</div>${pdf?'':`<div class="hbtns"><button data-pdf>PDF 저장</button>${side?'<button data-board>크게 보기</button>':'<button data-close>닫기</button>'}</div>`}</header>
   <table><thead><tr><th class="c1">일시</th><th class="c2">대회 / 장소</th><th>참가자 명단</th></tr></thead><tbody>${rows.map(({e,list})=>{const f=fmtDate(e);
-    return `<tr><td><b>${f.md}(${f.wd})</b><small>${startTxt(e.start)}</small></td><td>${side?`<button class="evl" data-id="${esc(e.id)}">${esc(e.name)}</button>`:`<b>${esc(e.name)}</b>`}<small>${esc(e.venue||e.region||'')}</small>${side&&myEntry(e.id)?cancelBtn(e.id,'내 참가 취소'):''}${side&&isMaster()?`<button type="button" class="rebtn" data-redit="${esc(e.id)}">명단 편집</button>`:''}</td><td>${groupsHTML(list,side)}</td></tr>`}).join('')}</tbody></table></div>`;
+    return `<tr><td><b>${f.md}(${f.wd})</b><small>${startTxt(e.start)}</small></td><td>${side?`<button class="evl" data-id="${esc(e.id)}">${esc(e.name)}</button>`:`<b>${esc(e.name)}</b>`}<small>${esc(e.venue||e.region||'')}</small>${side&&canRemove()&&myEntry(e.id)?cancelBtn(e.id,'내 참가 취소'):''}${side&&isMaster()?`<button type="button" class="rebtn" data-redit="${esc(e.id)}">명단 편집</button>`:''}</td><td>${groupsHTML(list,side)}</td></tr>`}).join('')}</tbody></table></div>`;
 }
 // 참가 명단 필터: 일시(월)·대회·참가자
 const RF={ryear:new Set(),rmonth:new Set(),rteam:new Set(),revent:new Set(),rname:new Set()};
@@ -1168,10 +1174,11 @@ function initMasterPw(){
   f.querySelector('.lskip').onclick=()=>b.hidden=true;
   f.onsubmit=e=>{
     e.preventDefault();const pw=f.elements['mpw'].value;if(!pw)return err.textContent='비밀번호를 입력해 주세요.';
-    sha256('mm-master-v1:'+pw).then(h=>{
-      if(h!==MASTER_HASH){err.textContent='비밀번호가 맞지 않아요.';f.elements['mpw'].select();return}
-      Auth.set({team:'',name:'Master',master:true});b.hidden=true;$('login').hidden=true;afterAuth();
-    });
+    const go=f.querySelector('.lgo');go.disabled=true;err.textContent='';
+    masterSignIn(pw).then(()=>{Auth.set({team:'',name:'Master',master:true});f.reset();b.hidden=true;$('login').hidden=true;afterAuth()},e=>{
+      const c=e&&e.code||'';console.error(e);
+      err.textContent=/invalid-credential|wrong-password|user-not-found/.test(c)?'비밀번호가 맞지 않아요.':/too-many/.test(c)?'여러 번 틀려서 잠시 막혔어요. 조금 뒤 다시 해 주세요.':/operation-not-allowed|configuration-not-found/.test(c)?'Firebase에서 이메일/비밀번호 로그인을 켜야 해요.':'서버에 연결하지 못했어요. 잠시 뒤 다시 해 주세요.';
+      f.elements['mpw'].select()}).finally(()=>go.disabled=false);
   };
 }
 function initLogin(){
@@ -1189,7 +1196,7 @@ function initLogin(){
   };
   $('me').onclick=e=>{
     if(e.target.closest('[data-login]'))openLogin();
-    if(e.target.closest('[data-logout]')){Auth.set(null);afterAuth()}
+    if(e.target.closest('[data-logout]'))logout()
   };
   renderMe();
   if(!Auth.get()&&!sessionStorage.getItem('mm_guest'))openLogin();
@@ -1204,7 +1211,7 @@ function openAddEv(edit){
   $('ae-chips').innerHTML=['풀','하프','10K','5K'].map(c=>`<button type="button" data-c="${c}" aria-pressed="false">${c}</button>`).join('');
   f._edit=edit||null;$('ae-title').textContent=edit?'대회 수정':'대회 등록';$('ae-go').textContent=edit?'수정하기':'등록하기';
   f.querySelector('p').hidden=!!edit;
-  const db=f.querySelector('.aedel');db.hidden=!edit;delete db.dataset.arm;db.textContent=db.dataset.label;if(edit)db.dataset.del=edit.id;
+  const db=f.querySelector('.aedel');db.hidden=!edit||!canRemove();delete db.dataset.arm;db.textContent=db.dataset.label;if(edit)db.dataset.del=edit.id;
   if(edit){
     const el=f.elements,set=(k,v)=>el[k].value=v||'';
     set('ename',edit.name);set('edate',edit.date);set('estart',startTxt(edit.start));set('evenue',edit.venue);set('eurl',edit.url);
@@ -1281,7 +1288,7 @@ function initAddEv(){
     const x=findEv(id);if(x)openEvent(x);
     alertBar(ed?`'${name}' 대회 정보를 수정했어요.`:`'${name}' 대회를 등록했어요. 아래에서 참가 등록하세요.`);
   };
-  // 등록한 사람만 대회를 지울 수 있어요 (한 번 더 눌러 확인)
+  // 관리자만 대회를 지울 수 있어요 (한 번 더 눌러 확인)
   document.addEventListener('click',e=>{
     const eb=e.target.closest&&e.target.closest('.evedit');if(eb){const x=findEv(eb.dataset.edit);if(x)openAddEv(x);return}
     const rb=e.target.closest&&e.target.closest('.evrev');
@@ -1561,7 +1568,8 @@ async function selftest(){
     $('roster').querySelector('[data-pick=rname]').click();out.push('rfNameOptsTeam:'+[...$('pk-grid').children].map(b=>b.textContent).join(','));$('picker').querySelector('.pkok').click();
     $('roster').querySelector('[data-rfclear]').click();out.push('rfCleared: rows='+trs()+' n='+rfN());
     ['f1','f2','f3'].forEach(i=>Store.remove(i));renderRoster();
-    // Master
+    // Master (서버 대신 가짜 확인 함수로 점검)
+    masterSignIn=async pw=>{if(pw!=='selftest')throw {code:'auth/invalid-credential'}};
     const tev=ev.find(x=>dday(x)>=5);
     Store.add({id:'m1',eid:tev.id,name:'갑',team:'옥수수',course:'풀',ts:1,ev:{id:tev.id,name:tev.name,date:tev.date,start:'',region:tev.region,venue:''}});
     Store.add({id:'m2',eid:tev.id,name:'을',team:'살방',course:'10K',ts:2,ev:{id:tev.id,name:tev.name,date:tev.date,start:'',region:tev.region,venue:''}});
@@ -1569,7 +1577,7 @@ async function selftest(){
     out.push('noPwInLogin:'+!mf.querySelector('[type=password]'));mf.requestSubmit();await wait(50);
     const pf=$('mpwbox').querySelector('form');out.push('pwBoxShown:'+!$('mpwbox').hidden+' notInYet='+!isMaster());
     pf.elements['mpw'].value='wrong';pf.requestSubmit();await wait(200);out.push('masterWrong:'+pf.querySelector('.lerr').textContent+' notIn='+!isMaster());
-    pf.elements['mpw'].value='76ux-p8sb';pf.requestSubmit();await wait(200);
+    pf.elements['mpw'].value='selftest';pf.requestSubmit();await wait(200);
     out.push('masterIn:'+isMaster()+' me='+$('me').textContent+' modalClosed='+$('login').hidden+'/'+$('mpwbox').hidden);
     setTab('roster');renderRoster();const rb=$('roster').querySelector(`[data-redit="${tev.id}"]`);out.push('editBtn:'+!!rb);rb.click();
     const rr=()=>[...$('rosted').querySelectorAll('.re-row')];
@@ -1709,7 +1717,7 @@ const GPX_COLORS=['#35c9ff','#ff5ad1','#ffd23f','#3ddc84','#a98bff','#ff8a4c'],G
 const gpx={layer:L.layerGroup().addTo(map),list:[],shown:new Map()};// list: 공유 목록, shown: 지도에 보이는 것(id→그릴 데이터)
 const posLL=(lat,lng)=>base==='대동여지도'?ddLL(...ddUV(lng,lat)):L.latLng(lat,lng);
 const gpxBy=()=>{const u=Auth.get();return u?(u.master?'Master':`${u.team} ${u.name}`):''};
-const gpxMine=g=>{const u=Auth.get();return !!u&&(u.master||g.by===gpxBy())};
+const gpxMine=g=>{const u=Auth.get();return !!u&&canRemove()&&(u.master||g.by===gpxBy())};
 // 구글 polyline 방식으로 좌표를 짧은 글자로 바꿈
 function encPoly(pts){let o='',pl=0,pg=0;const e=v=>{v=v<0?~(v<<1):v<<1;let r='';while(v>=32){r+=String.fromCharCode((32|(v&31))+63);v>>=5}return r+String.fromCharCode(v+63)};
   for(const[a,b]of pts){const la=Math.round(a*1e5),lg=Math.round(b*1e5);o+=e(la-pl)+e(lg-pg);pl=la;pg=lg}return o}
@@ -2285,7 +2293,7 @@ function initScene(){
     const t=e.target;
     if(!SC.mode){
       if(Date.now()-(SC.swiped||0)<400)return;
-      if(t.closest('.sc-skip')){if(Auth.get()){Auth.set(null);afterAuth()}else{openLogin();$('login').classList.add('over')}return}
+      if(t.closest('.sc-skip')){if(Auth.get())logout();else{openLogin();$('login').classList.add('over')}return}
       const nv=t.closest('[data-nav]');if(nv)return scWall(nv.dataset.nav==='1');
       if(scIsWall())return;
       const tg=t.closest('.sc-tag'),key=tg?tg.dataset.k:scHit(e);if(key)scEnter(key);return;

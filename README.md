@@ -40,3 +40,10 @@ python update.py --refresh    # 상세 페이지 캐시 무시
 대회 팝업의 '♨ 주변 사우나 보기'를 누르면 대회장 반경 3km 안의 사우나·찜질방을 카카오 장소 검색으로 찾아 지도에 표시합니다(카카오가 안 되면 OpenStreetMap).
 
 'GPX' 탭에서 로그인한 회원이 GPX 파일을 올리고 받을 수 있습니다. 목록과 간단한 경로는 Firestore `gpx`, 원본 파일(gzip 조각)은 `gpxfile`에 저장되며, 누구나 '지도에 보기'로 코스를 볼 수 있습니다. 규칙은 `firestore.rules`에 있습니다.
+
+## 권한과 관리자
+
+- 회원은 소속과 이름만으로 들어와 참가 등록, 종목 변경, 대회 등록·수정, GPX 올리기를 할 수 있습니다.
+- 참가 취소, 대회 삭제, '원래 정보로', GPX 삭제는 관리자(Master)만 할 수 있습니다. `firestore.rules`가 서버에서 막습니다.
+- 관리자 계정은 Firebase 콘솔의 Authentication에서 `master@marathon-map-93e1e.firebaseapp.com`으로 만듭니다. 비밀번호는 코드나 저장소에 적지 마세요.
+- 적용 순서: ① 이메일/비밀번호 로그인 켜기와 관리자 계정 만들기 ② 사이트 코드 반영 ③ Firestore 규칙 게시

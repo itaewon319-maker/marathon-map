@@ -1,11 +1,17 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // 참가 등록: 누구나 읽고 쓸 수 있되 정해진 모양의 데이터만 허용
+    // 관리자: Firebase 콘솔에서 만든 계정 하나. index.html의 ADMIN_EMAIL과 같아야 합니다.
+    function isAdmin() {
+      return request.auth != null && request.auth.token.email == 'master@marathon-map-93e1e.firebaseapp.com';
+    }
+    // 참가 등록: 누구나 읽고 등록. 이미 있는 등록은 종목만 바꿀 수 있고, 나머지 수정과 삭제는 관리자만
     match /entries/{id} {
       allow read: if true;
-      allow delete: if true;
-      allow create, update: if request.resource.data.keys().hasOnly(['eid','name','team','course','ts','ev'])
+      allow delete: if isAdmin();
+      allow create, update: if (resource == null || isAdmin()
+          || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['course','ts']))
+        && request.resource.data.keys().hasOnly(['eid','name','team','course','ts','ev'])
         && request.resource.data.eid is string && request.resource.data.eid.size() <= 20
         && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 12
         && request.resource.data.team in ['옥수수','살방','꼬비단']
@@ -13,11 +19,13 @@ service cloud.firestore {
         && request.resource.data.ts is number
         && request.resource.data.ev is map && request.resource.data.ev.keys().hasOnly(['id','name','date','start','region','venue']);
     }
-    // 회원이 직접 등록한 대회: 누구나 읽고 등록·삭제, 정해진 모양만 허용
+    // 회원이 직접 등록·수정한 대회: 누구나 읽고 등록·수정. 삭제와 '삭제됨(del)' 표시는 관리자만
     match /events/{id} {
       allow read: if true;
-      allow delete: if true;
-      allow create, update: if id.size() <= 20
+      allow delete: if isAdmin();
+      allow create, update: if (isAdmin()
+          || (!('del' in request.resource.data) && (resource == null || !('del' in resource.data))))
+        && id.size() <= 20
         && request.resource.data.keys().hasOnly(['name','date','start','region','venue','addr','lat','lng','courses','reg','url','by','ts','del'])
         && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 40
         && request.resource.data.date is string && request.resource.data.date.size() == 10
@@ -34,10 +42,10 @@ service cloud.firestore {
         && (!('lng' in request.resource.data) || request.resource.data.lng is number)
         && (!('del' in request.resource.data) || request.resource.data.del is bool);
     }
-    // GPX 목록: 이름·거리·간단한 경로. 정해진 모양만 허용
+    // GPX 목록: 이름·거리·간단한 경로. 누구나 읽고 올리기, 삭제는 관리자만
     match /gpx/{id} {
       allow read: if true;
-      allow delete: if true;
+      allow delete: if isAdmin();
       allow create: if id.size() <= 20
         && request.resource.data.keys().hasOnly(['name','dist','gain','pts','by','ts','n','size','fname'])
         && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 60
@@ -52,19 +60,13 @@ service cloud.firestore {
     // GPX 원본 파일 조각 (gzip + base64, 한 조각 70만 글자까지)
     match /gpxfile/{id} {
       allow read: if true;
-      allow delete: if true;
+      allow delete: if isAdmin();
       allow create: if id.size() <= 24
         && request.resource.data.keys().hasOnly(['gid','i','d'])
         && request.resource.data.gid is string && request.resource.data.gid.size() <= 20
         && request.resource.data.i is int
         && request.resource.data.d is string && request.resource.data.d.size() <= 700000;
     }
-    // 계정: 비밀번호 해시만 저장. 하나씩 조회만 되고 목록 조회·수정·삭제는 막음
-    match /accounts/{id} {
-      allow get: if true;
-      allow list, update, delete: if false;
-      allow create: if request.resource.data.keys().hasOnly(['h'])
-        && request.resource.data.h is string && request.resource.data.h.size() == 64;
-    }
+    // 예전 계정(accounts)은 더 쓰지 않으므로 규칙이 없어 읽기·쓰기 모두 막힙니다.
   }
 }
