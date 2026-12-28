@@ -288,6 +288,12 @@ button{cursor:pointer}
 .pp .when{color:var(--hot);font-weight:700;font-size:13px;margin-bottom:8px}
 .pp dl{display:grid;grid-template-columns:3.6em minmax(0,1fr);gap:3px 8px;margin:8px 0;font-size:13px}
 .pp dt{color:var(--mute)}.pp dd{margin:0;overflow-wrap:anywhere}
+.pp .wx{margin:8px 0;padding:8px 10px;border-radius:10px;background:#16202b;border:1px solid var(--line);font-size:12px;line-height:1.5}
+.pp .wx:empty{display:none}
+.pp .wx .wh{font-weight:800;font-size:12.5px;color:#9fe3ff}.pp .wx .wh small{font-weight:600;color:var(--mute)}
+.pp .wx .wl{color:var(--ink)}.pp .wx .wl b{font-weight:800}.pp .wx .wt{color:var(--mute)}
+.pp .wx .wb+.wb{margin-top:6px;padding-top:6px;border-top:1px dashed var(--line)}
+.pp .wx .wm{color:var(--mute)}
 .pp .intro{font-size:12px;color:var(--mute);max-height:90px;overflow:auto;white-space:pre-line;margin:6px 0}
 .pp .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
 .pp .acts a{flex:1;text-align:center;text-decoration:none;font-size:12px;font-weight:700;padding:8px 6px;border-radius:8px;background:var(--card);color:var(--ink)!important;border:1px solid var(--line)}
@@ -1061,8 +1067,74 @@ function popupHTML(list){
   <div class="tags">${e.tags.map(t=>`<span class="tag t-${t}">${t}</span>`).join('')}${rs?`<span class="st ${rs[0]}">${rs[1]}</span>`:''}</div>
   <dl>${rows.map(r=>`<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join('')}</dl>
   ${e.intro?`<div class="intro">${esc(e.intro)}</div>`:''}
+  ${e.lat!=null&&e.date?wxHTML(e):''}
   ${e.prec==='city'?'<div class="note">지도 위치는 시 단위 근사치입니다.</div>':''}
   ${Auth.get()?`<div class="acts"><button type="button" class="evedit" data-edit="${esc(e.id)}">대회 수정</button>${e.edited?`<button type="button" class="jcancel evrev" data-rev="${esc(e.id)}" data-label="원래 정보로">원래 정보로</button>`:''}</div>`:''}<div class="acts">${e.url?`<a class="main" href="${esc(e.url)}" target="_blank" rel="noopener">대회 홈페이지</a>`:''}${dir?`<a href="${esc(dir)}" target="_blank" rel="noopener">길찾기</a>`:''}${e.lat!=null?saunaBtn(e):''}</div>${e.lat!=null?'<div class="sauna-out" aria-live="polite"></div>':''}${dday(e)>=0?joinHTML(e):''}</div>`;
+}
+// ---------- 대회 날씨: 작년 같은 날 + (2주 안이면) 올해 예보 + (끝난 대회는) 당일 날씨 ----------
+// Open-Meteo(무료, 키 없음). 지난 날씨는 바뀌지 않으니 이 브라우저에 저장해 두고, 예보는 1시간마다 새로 받음.
+const WX_KEY='mm_wx_v1',WX_VARS='temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,wind_direction_10m,precipitation,weather_code';
+const wxMem={},wxBusy={};
+let wxStore={};try{wxStore=JSON.parse(localStorage.getItem(WX_KEY)||'{}')}catch(_){}
+const WX_CODE=c=>c==null?['','']:c===0?['☀️','맑음']:c<=2?['🌤','구름 조금']:c===3?['☁️','흐림']:c<=48?['🌫','안개']:c<=57?['🌦','이슬비']:c<=67?['🌧','비']:c<=77?['🌨','눈']:c<=82?['🌧','소나기']:c<=86?['🌨','눈보라']:['⛈','뇌우'];
+const WX_DIR=d=>['북','북동','동','남동','남','남서','서','북서'][Math.round(((d%360)+360)%360/45)%8];
+
+function wxPlan(e){
+  const d=dday(e),[y,m,dd]=e.date.split('-').map(Number),st=startTxt(e.start),h=st?+st.slice(0,2):9;
+  const ly=new Date(y-1,m-1,dd);if(ly.getMonth()!==m-1)ly.setDate(0);// 2월 29일 → 28일
+  const out=[];
+  if(d<0)out.push({kind:'day',date:e.date,api:d>=-60?'fc':'arc',title:'대회 당일 날씨'});
+  else{
+    if(d<=15)out.push({kind:'fc',date:e.date,api:'fc',title:'올해 예보'});
+    out.push({kind:'ly',date:ymdOf(ly),api:'arc',title:'작년 이맘때 날씨'});
+  }
+  return{h,hasStart:!!st,items:out};
+}
+const wxKey=(e,it)=>`${it.api}|${(+e.lat).toFixed(2)},${(+e.lng).toFixed(2)}|${it.date}`;
+function wxGet(e,it){
+  const k=wxKey(e,it),c=wxMem[k]||wxStore[k];
+  if(c&&(it.api==='arc'||it.kind==='day'||Date.now()-c.t<36e5))return c.d;
+  return null;
+}
+async function wxFetch(e,it){
+  const k=wxKey(e,it);if(wxBusy[k])return wxBusy[k];
+  const host=it.api==='arc'?'https://archive-api.open-meteo.com/v1/archive':'https://api.open-meteo.com/v1/forecast';
+  const q=new URLSearchParams({latitude:(+e.lat).toFixed(4),longitude:(+e.lng).toFixed(4),start_date:it.date,end_date:it.date,hourly:WX_VARS,timezone:'Asia/Seoul',wind_speed_unit:'ms'});
+  return wxBusy[k]=fetch(`${host}?${q}`).then(r=>{if(!r.ok)throw r.status;return r.json()}).then(j=>{
+    const H=j.hourly;if(!H||!H.time||H.temperature_2m.every(v=>v==null))throw 'nodata';
+    const d=Object.fromEntries(WX_VARS.split(',').map(v=>[v,H[v]]));
+    const rec={t:Date.now(),d};wxMem[k]=rec;
+    if(it.api==='arc'||it.kind==='day'){wxStore[k]=rec;const ks=Object.keys(wxStore);if(ks.length>150)delete wxStore[ks[0]];try{localStorage.setItem(WX_KEY,JSON.stringify(wxStore))}catch(_){}}
+    return d}).finally(()=>delete wxBusy[k]);
+}
+function wxLine(d,h,it,hasStart){
+  const T=d.temperature_2m,i=Math.min(h,23),j=Math.min(h+3,23);
+  if(T[i]==null)return '';
+  const f=v=>v==null?'-':(Math.round(v*10)/10).toFixed(1);
+  const [ico,txt]=WX_CODE(d.weather_code[i]);
+  let rain=0;for(let x=i;x<=j;x++)rain+=d.precipitation[x]||0;
+  const [y,m,dd]=it.date.split('-').map(Number);
+  return `<div class="wb"><div class="wh">${ico} ${it.title} <small>(${it.kind==='ly'?y+'년 ':''}${m}월 ${dd}일 · ${String(h).padStart(2,'0')}:00 ${hasStart?'출발':'기준'})</small></div>
+  <div class="wl"><b>${f(T[i])}°C</b> (체감 ${f(d.apparent_temperature[i])}°C) · ${txt} · 습도 ${d.relative_humidity_2m[i]??'-'}% · 바람 ${f(d.wind_speed_10m[i])}m/s ${d.wind_direction_10m[i]!=null?WX_DIR(d.wind_direction_10m[i]):''} · ${rain>=0.1?`강수 ${rain.toFixed(1)}mm`:'강수 없음'}</div>
+  <div class="wt">출발부터 3시간 뒤까지: ${f(T[i])}°C → ${f(T[j])}°C</div></div>`;
+}
+function wxInner(e){
+  const p=wxPlan(e);
+  const parts=p.items.map(it=>{const d=wxGet(e,it);return d?wxLine(d,p.h,it,p.hasStart):null});
+  return parts.every(x=>x==null)?null:parts.filter(Boolean).join('');
+}
+function wxHTML(e){
+  const inner=wxInner(e),p=wxPlan(e);
+  if(p.items.some(it=>!wxGet(e,it)))setTimeout(()=>wxLoad(e),0);
+  return `<div class="wx" data-wx="${esc(e.id)}">${inner??'<div class="wm">🌤 날씨 불러오는 중…</div>'}</div>`;
+}
+async function wxLoad(e){
+  const p=wxPlan(e);
+  await Promise.all(p.items.filter(it=>!wxGet(e,it)).map(it=>wxFetch(e,it).catch(err=>{console.warn('날씨 불러오기 실패',it.kind,err);it.fail=true})));
+  const inner=wxInner(e);
+  document.querySelectorAll(`.wx[data-wx="${CSS.escape(e.id)}"]`).forEach(el=>el.innerHTML=inner??'');
+  // PC 팝업이 길어졌으면 위가 잘리지 않게 내림
+  if(!mobile()&&curPopup&&curPopup.isOpen()){const pe=curPopup.getElement();if(pe){const top=pe.getBoundingClientRect().top-$('map').getBoundingClientRect().top;if(top<20)map.panBy([0,top-20])}}
 }
 function groupsHTML(list,interactive){
   const g={},tag='span';list.forEach(x=>(g[x.course||'']??=[]).push(x));
