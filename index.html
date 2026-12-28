@@ -251,6 +251,11 @@ button{cursor:pointer}
 .me{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 18px 10px;font-size:13px;color:var(--mute);flex:none}
 .me b{color:var(--ink)}
 .me button{min-height:30px;font-size:12px;padding:0 12px;border-radius:99px}
+.me .mel{display:flex;align-items:center;gap:8px;min-width:0}
+.me .rbtn{background:var(--card);color:var(--ink);font-weight:700;border:1px solid var(--line,#2a3442)}
+.me .rbtn b{color:var(--hot);margin-left:2px}
+.me .rbtn[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.me .rbtn[aria-pressed=true] b{color:var(--hot)}
 .me .tmn{font-style:normal;font-weight:700;padding:1px 7px;border-radius:6px;margin-right:4px}
 #login.over{z-index:4700}
 #login{position:fixed;inset:0;z-index:3000;background:rgba(5,7,10,.82);display:grid;place-items:center;padding:20px;backdrop-filter:blur(3px)}
@@ -686,8 +691,8 @@ button{cursor:pointer}
 <div id="detail"></div>
 <div class="head"><h1>전국 <span>마라톤</span> 대회 지도</h1></div>
 <div class="me" id="me"></div>
-<nav class="tabs" role="tablist"><button role="tab" data-tab="roster" aria-selected="true">참가 명단<b id="rcount"></b></button><button role="tab" data-tab="events" aria-selected="false">대회보기</button><button role="tab" data-tab="gpx" aria-selected="false">GPX</button></nav>
-<section class="pane" id="roster" role="tabpanel"></section>
+<nav class="tabs" role="tablist"><button role="tab" data-tab="events" aria-selected="true">대회보기</button><button role="tab" data-tab="gpx" aria-selected="false">GPX</button></nav>
+<section class="pane" id="roster" role="tabpanel" hidden></section>
 <div class="pane" id="gpxtab" role="tabpanel" hidden>
 <div class="gtop"><button type="button" id="gpxup">+ GPX 올리기</button><input type="file" id="gpxfile" accept=".gpx,application/gpx+xml" multiple hidden><div class="gmsg" aria-live="polite"></div></div>
 <ol id="gpxlist"></ol>
@@ -768,7 +773,7 @@ const pd=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
 const WD='일월화수목금토';
 const COURSES=['풀','하프','10K','5K','트레일','울트라'];
 const STATUS=[['open','접수 중'],['soon','접수 예정'],['closed','접수 마감']];
-const state={tab:'roster',open:null,f:{year:new Set(),month:new Set(),wd:new Set(),region:new Set(),course:new Set()}};
+const state={tab:'events',open:null,f:{year:new Set(),month:new Set(),wd:new Set(),region:new Set(),course:new Set()}};
 let ev=[],byKey={},markers={},curPopup=null,rosterN=0;
 // 회원이 직접 등록한 대회(크롤링 목록에 없는 대회)는 참가 등록 정보에서 만들어 보여 줍니다.
 const mkCustom=(id,v)=>({id,name:v.name,date:v.date,start:v.start||'',region:v.region||'기타',venue:v.venue||'',courses:v.courses||'',host:'',reg:v.reg||'',url:/^https?:\/\//.test(v.url||'')?v.url:'',addr:v.addr||'',intro:'',lat:typeof v.lat==='number'?v.lat:null,lng:typeof v.lng==='number'?v.lng:null,key:typeof v.lat==='number'?v.lat.toFixed(4)+','+v.lng.toFixed(4):'x'+id,tags:courseTags({courses:v.courses||'',name:v.name}),custom:true,by:v.by||''});
@@ -1065,7 +1070,7 @@ function popupHTML(list){
     return `<div class="pp"><h3>${same?esc(list[0].venue):'이 근처 대회'}</h3><div class="when">${same?'이 장소의':'가까운 곳의'} 대회 ${list.length}개</div><ul class="multi-list">${list.map(e=>{const f=fmtDate(e);return `<li data-id="${esc(e.id)}"><span class="t">${esc(e.name)}</span><br><small>${f.md} (${f.wd}) · ${esc(ddTxt(e))} · ${esc(e.courses)}${same?'':' · '+esc(e.venue||e.region)}</small></li>`}).join('')}</ul></div>`;
   }
   const e=list[0],f=fmtDate(e);
-  const rows=[['장소',e.addr?`${e.venue||''}${e.venue?' · ':''}${e.addr}`:`${e.region} ${e.venue}`],['접수',e.reg]].filter(r=>r[1]);
+  const rows=[['종목',e.courses],['장소',e.addr?`${e.venue||''}${e.venue?' · ':''}${e.addr}`:`${e.region} ${e.venue}`],['접수',e.reg]].filter(r=>r[1]);
   const dir=e.lat!=null?`https://map.kakao.com/link/to/${encodeURIComponent(e.venue||e.name)},${e.lat},${e.lng}`:e.venue?`https://map.kakao.com/link/search/${encodeURIComponent(e.venue)}`:'';
   return `<div class="pp"><h3>${esc(e.name)}</h3><div class="when">${esc(f.full)}${e.start?' '+esc(e.start)+' 출발':''} · ${esc(ddTxt(e))}</div>
   <dl>${rows.map(r=>`<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join('')}</dl>
@@ -1308,9 +1313,9 @@ async function exportPDF(btn){
 function legendHTML(){return `<span class="legend">${TEAMS.map((t,i)=>`<i class="tm${i}">${t}</i>`).join('')}</span>`}
 // ---------- 로그인 (이 기기에만 저장되는 간이 로그인) ----------
 function renderMe(){
-  const u=Auth.get();
-  $('me').innerHTML=u?(u.master?`<span><i class="tmn tmM">관리자</i><b>Master</b></span><button data-logout>로그아웃</button>`:`<span><i class="tmn${tmc(u.team)}">${esc(u.team)}</i><b>${esc(u.name)}</b> 님</span><button data-logout>로그아웃</button>`)
-    :`<span>둘러보는 중</span><button data-login>로그인</button>`;
+  const u=Auth.get(),rb=`<button type="button" class="rbtn" data-rtab aria-pressed="${state.tab==='roster'}">참가 명단<b id="rcount">${rosterN?' '+rosterN:''}</b></button>`;
+  $('me').innerHTML=u?(u.master?`<span class="mel"><span><i class="tmn tmM">관리자</i><b>Master</b></span>${rb}</span><button data-logout>로그아웃</button>`:`<span class="mel"><span><i class="tmn${tmc(u.team)}">${esc(u.team)}</i><b>${esc(u.name)}</b> 님</span>${rb}</span><button data-logout>로그아웃</button>`)
+    :`<span class="mel"><span>둘러보는 중</span>${rb}</span><button data-login>로그인</button>`;
   const sb=document.querySelector('#scene .sc-skip');if(sb)sb.textContent=u?(u.master?'Master':u.name+' 님')+' · 로그아웃':'로그인';
 }
 function openLogin(){
@@ -1353,6 +1358,7 @@ function initLogin(){
     Auth.set({team,name});box.hidden=true;afterAuth();
   };
   $('me').onclick=e=>{
+    if(e.target.closest('[data-rtab]'))setTab(state.tab==='roster'?'events':'roster');
     if(e.target.closest('[data-login]'))openLogin();
     if(e.target.closest('[data-logout]')){Auth.set(null);afterAuth()}
   };
@@ -1508,7 +1514,7 @@ function initRosterEdit(){
 }
 function setTab(t){
   state.tab=t;
-  document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t));
+  document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t));document.querySelectorAll('.rbtn').forEach(b=>b.setAttribute('aria-pressed',t==='roster'));
   $('roster').hidden=t!=='roster';$('evtab').hidden=t!=='events';$('gpxtab').hidden=t!=='gpx';if(t==='gpx')renderGpx();
 }
 
@@ -2124,7 +2130,7 @@ function init(data){
   document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('board').hidden=true;$('picker').hidden=true;$('addev').hidden=true;$('rosted').hidden=true}});
   initLogin();if(location.hash!=='#selftest')initCloud(); // 자동 점검은 이 기기 저장으로
   addEventListener('storage',e=>{if(e.key===Store.k)render()});
-  setTab('roster');
+  setTab('events');
   map.on('click',()=>{if(mobile())setSheet(false,false)});
   render();setSheet(false,false);
   if(location.hash==='#selftest')setTimeout(selftest,1500);
