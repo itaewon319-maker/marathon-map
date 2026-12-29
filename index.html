@@ -1254,7 +1254,7 @@ function renderRoster(){
   const js=[...new Set(Store.all().map(x=>x.eid))].sort().join();
   if(js!==[...joinedIds].sort().join()&&lastList.length)setTimeout(()=>drawMarkers(lastList));
   rosterN=rosterAll().reduce((s,r)=>s+r.list.length,0);
-  $('rcount').textContent=rosterN?' '+rosterN:'';
+  if($('rcount'))$('rcount').textContent=rosterN?' '+rosterN:'';
   $('roster').innerHTML=rosterHTML(false);
   scPaperSync();
 }
@@ -1315,7 +1315,7 @@ function legendHTML(){return `<span class="legend">${TEAMS.map((t,i)=>`<i class=
 function renderMe(){
   const u=Auth.get(),rb=`<button type="button" class="rbtn" data-rtab aria-pressed="${state.tab==='roster'}">참가 명단<b id="rcount">${rosterN?' '+rosterN:''}</b></button>`;
   $('me').innerHTML=u?(u.master?`<span class="mel"><span><i class="tmn tmM">관리자</i><b>Master</b></span>${rb}</span><button data-logout>로그아웃</button>`:`<span class="mel"><span><i class="tmn${tmc(u.team)}">${esc(u.team)}</i><b>${esc(u.name)}</b> 님</span>${rb}</span><button data-logout>로그아웃</button>`)
-    :`<span class="mel"><span>둘러보는 중</span>${rb}</span><button data-login>로그인</button>`;
+    :`<span class="mel"><span>둘러보는 중</span></span><button data-login>로그인</button>`;
   const sb=document.querySelector('#scene .sc-skip');if(sb)sb.textContent=u?(u.master?'Master':u.name+' 님')+' · 로그아웃':'로그인';
 }
 function openLogin(){
@@ -1325,6 +1325,7 @@ function openLogin(){
   $('login').hidden=false;
 }
 function afterAuth(){
+  if(!Auth.get()&&state.tab==='roster')setTab('events'); // 참가 명단은 로그인한 사람만
   if(My.pending&&Auth.get())setTimeout(openMy);
   renderMe();renderRoster();renderGpx();
   refreshJoins();
@@ -1719,7 +1720,7 @@ async function selftest(){
     out.push('rfPanelHidden:'+$('roster').querySelector('.rfpanel').hidden);$('roster').querySelector('.rfbtn').click();
     out.push('rfBar:'+[...$('roster').querySelectorAll('.rfbar .pick small')].map(x=>x.textContent).join('/')+' rows='+trs());
     $('roster').querySelector('[data-pick=rname]').click();$('pk-grid').querySelector('[data-v="옥수수|가"]').click();$('picker').querySelector('.pkok').click();
-    out.push('rfName: rows='+trs()+' names='+[...$('roster').querySelectorAll('.bd .who')].map(x=>x.textContent).join(',')+' label='+$('roster').querySelector('[data-pick=rname] b').textContent+' tabCount='+$('rcount').textContent);
+    out.push('rfName: rows='+trs()+' names='+[...$('roster').querySelectorAll('.bd .who')].map(x=>x.textContent).join(',')+' label='+$('roster').querySelector('[data-pick=rname] b').textContent+' tabCount='+($('rcount')?.textContent??'(guest)'));
     $('roster').querySelector('[data-pick=revent]').click();$('pk-grid').querySelector(`[data-v="${fe[1].id}"]`).click();$('picker').querySelector('.pkok').click();
     out.push('rfEvent: rows='+trs()+' ev='+$('roster').querySelector('.bd .evl').textContent);
     $('roster').querySelector('[data-rfclear]').click();
