@@ -18,7 +18,6 @@ html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Gothic A1",system-ui,sans-serif;display:grid;grid-template-columns:400px minmax(0,1fr);overflow:hidden}
 aside{background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;height:100vh;z-index:1000;position:relative}
 .top{padding:14px 18px 12px}
-.head{padding:20px 18px 0;flex:none}
 h1{margin:0 0 14px;font-size:26px;line-height:1.1;font-weight:800;letter-spacing:-.5px}
 h1 span{color:var(--hot)}
 input,select,button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;min-height:42px;padding:0 12px}
@@ -249,6 +248,7 @@ button{cursor:pointer}
 .jcancel[data-arm]{background:var(--hot);color:#fff;border-color:var(--hot)}
 /* me bar + login */
 .me{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 18px 10px;font-size:13px;color:var(--mute);flex:none}
+@media(min-width:821px){.me{margin-top:18px}}
 .me b{color:var(--ink)}
 .me button{min-height:30px;font-size:12px;padding:0 12px;border-radius:99px}
 .me .mel{display:flex;align-items:center;gap:8px;min-width:0}
@@ -413,7 +413,6 @@ button{cursor:pointer}
  #toggle::before{content:"";width:48px;height:6px;border-radius:3px;background:#aab4c0}
  #toggle b{color:var(--hot)}
  .top{flex:none}
- .head{display:none}
  .tabs{margin-top:2px}
  .fwrap{max-height:42vh;overflow-y:auto;flex:none}
  aside.dmode .tabs,aside.dmode .pane{display:none}
@@ -689,7 +688,6 @@ button{cursor:pointer}
 <aside id="side">
 <button id="toggle" aria-expanded="false" aria-label="목록 열기"></button>
 <div id="detail"></div>
-<div class="head"><h1>전국 <span>마라톤</span> 대회 지도</h1></div>
 <div class="me" id="me"></div>
 <nav class="tabs" role="tablist"><button role="tab" data-tab="events" aria-selected="true">대회보기</button><button role="tab" data-tab="gpx" aria-selected="false">GPX</button></nav>
 <section class="pane" id="roster" role="tabpanel" hidden></section>
