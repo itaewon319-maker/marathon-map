@@ -1070,9 +1070,9 @@ function popupHTML(list){
     return `<div class="pp"><h3>${same?esc(list[0].venue):'이 근처 대회'}</h3><div class="when">${same?'이 장소의':'가까운 곳의'} 대회 ${list.length}개</div><ul class="multi-list">${list.map(e=>{const f=fmtDate(e);return `<li data-id="${esc(e.id)}"><span class="t">${esc(e.name)}</span><br><small>${f.md} (${f.wd}) · ${esc(ddTxt(e))} · ${esc(e.courses)}${same?'':' · '+esc(e.venue||e.region)}</small></li>`}).join('')}</ul></div>`;
   }
   const e=list[0],f=fmtDate(e);
-  const rows=[['종목',e.courses],['장소',e.addr?`${e.venue||''}${e.venue?' · ':''}${e.addr}`:`${e.region} ${e.venue}`],['접수',e.reg]].filter(r=>r[1]);
+  const rows=[['출발',`${f.full}${e.start?' '+e.start:''} · ${ddTxt(e)}`],['종목',e.courses],['장소',e.addr?`${e.venue||''}${e.venue?' · ':''}${e.addr}`:`${e.region} ${e.venue}`],['접수',e.reg]].filter(r=>r[1]);
   const dir=e.lat!=null?`https://map.kakao.com/link/to/${encodeURIComponent(e.venue||e.name)},${e.lat},${e.lng}`:e.venue?`https://map.kakao.com/link/search/${encodeURIComponent(e.venue)}`:'';
-  return `<div class="pp"><h3>${esc(e.name)}</h3><div class="when">${esc(f.full)}${e.start?' '+esc(e.start)+' 출발':''} · ${esc(ddTxt(e))}</div>
+  return `<div class="pp"><h3>${esc(e.name)}</h3>
   <dl>${rows.map(r=>`<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join('')}</dl>
   ${e.lat!=null&&e.date?wxHTML(e):''}
   ${e.prec==='city'?'<div class="note">지도 위치는 시 단위 근사치입니다.</div>':''}
